@@ -97,7 +97,8 @@ select pg_temp.err($s$select public.create_location_with_capacity('CAP','NO','N'
 select pg_temp.err($s$select * from public.generate_warehouse_locations('CAP','[{"label":"Sector"}]','[{"code":"NO-GEN","aisle":"Q","capacity":2}]')$s$,'42501');
 select pg_temp.err($s$insert into public.warehouse_locations(company_id,warehouse_code,code,aisle,capacity) values ('67000000-0000-0000-0000-000000000011','CAP','DENIED','D',2)$s$,'42501');
 select set_config('request.jwt.claim.sub','67000000-0000-0000-0000-000000000003',true);
-select pg_temp.err($s$select public.update_location_capacity('67000000-0000-0000-0000-000000000101',2,null)$s$,'P0002');
+select pg_temp.err($s$select public.update_location_capacity('67000000-0000-0000-0000-000000000101',2,null)$s$,'PT404');
+select pg_temp.err($s$select public.update_location_capacity('67000000-0000-0000-0000-000000000999',2,null)$s$,'PT404');
 select set_config('request.jwt.claim.sub','67000000-0000-0000-0000-000000000004',true);
 select pg_temp.err($s$select public.update_location_capacity('67000000-0000-0000-0000-000000000101',2,null)$s$,'42501');
 select pg_temp.err($s$select public.create_location_with_capacity('CAP','DENIED','D',null,null,null,2)$s$,'42501');
