@@ -59,6 +59,7 @@ function harness() {
     if (name.endsWith("locations-navigation")) return { LocationsNavigation: "locations-navigation" };
     if (name.endsWith("capacity-editor")) return { CapacityEditor: "capacity-editor" };
     if (name === "@/lib/locations/capacity") return require("../../lib/locations/capacity.ts");
+    if (name === "@/lib/locations/suggest") return require("../../lib/locations/suggest.ts");
     if (name === "@/lib/locations/coordinates") return require("../../lib/locations/coordinates.ts");
     if (name === "@/lib/locations/format") return require("../../lib/locations/format.ts");
     if (name === "@/lib/warehouses/layout") return require("../../lib/warehouses/layout.ts");
@@ -71,7 +72,7 @@ function harness() {
   const props: Parameters<typeof LocationsPanel>[0] = {
     locations: ["a", "b"].map((id) => ({ id, company_id: "company", warehouse_code: "DEP-01", code: id.toUpperCase(), aisle: "1", rack: "1", level: "1", position: id, capacity: null })),
     pallets: [{ id: "pallet", qrCode: "PAL-1", status: "in_warehouse", currentLocation: null, warehouseCode: "DEP-01", productName: "Producto", productSku: "SKU", batchNumber: "L", quantity: 1, unitOfMeasure: "unidades" }],
-    locationIds: { pallet: null }, canMove: true, initialPalletId: "pallet",
+    locationIds: { pallet: null }, companyId: "company", canMove: true, initialPalletId: "pallet",
   };
   const render = () => { cursor = 0; return nodes(compiled.exports.LocationsPanel(props)); };
   const select = (tree: Element[], name: string) => tree.find((n) => n.type === "searchable-select" && n.props.name === name)!;
@@ -150,6 +151,50 @@ test("TRZ-67: solo logística puede configurar capacidad y ambos roles ven ocupa
   tree = h.render();
   assert.ok(tree.some((n) => n.type === "button" && text(n.props.children).includes("Editar capacidad")));
   assert.ok(tree.some((n) => n.type === "input" && n.props.name === "capacity"));
+});
+
+test("TRZ-67: aceptar solo selecciona, permite otra ubicación y confirma por el flujo existente", async () => {
+  const h = harness();
+  h.props.warehouses = [{ code: "DEP-01", name: "Central", externalId: null, sourceSystem: "trazflow", active: true, syncedAt: null }];
+  h.props.locations[0].capacity = 2;
+  let tree = h.render();
+  assert.ok(tree.some((n) => text(n.props.children).includes("Ubicación sugerida")));
+  (tree.find((n) => n.type === "button" && text(n.props.children) === "Aceptar sugerencia")!.props.onClick as () => void)();
+  tree = h.render();
+  assert.equal(h.select(tree, "locationId").props.value, "a");
+  assert.equal(h.calls.length, 0);
+  h.change(tree, "locationId", "b");
+  tree = h.render();
+  assert.ok(tree.some((n) => text(n.props.children).includes("no se puede verificar el espacio")));
+  await h.submit(tree);
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.calls[0].get("locationId"), "b");
+});
+
+test("TRZ-67: escaneo y cambio de pallet recalculan sin mover; actualización conserva destino válido", () => {
+  const h = harness();
+  h.props.warehouses = [{ code: "DEP-01", name: "Central", externalId: null, sourceSystem: "trazflow", active: true, syncedAt: null }];
+  h.props.locations[0].capacity = 1;
+  h.props.pallets.push({ ...h.props.pallets[0], id: "other", qrCode: "PAL-2", currentLocationId: null });
+  h.props.locationIds.other = null;
+  let tree = h.render();
+  h.change(tree, "locationId", "a");
+  h.props.pallets.push({ ...h.props.pallets[0], id: "occupied", currentLocationId: "a" });
+  tree = h.render();
+  assert.equal(h.select(tree, "locationId").props.value, "a");
+  assert.ok(tree.some((n) => text(n.props.children).includes("ubicación está completa")));
+  h.change(tree, "palletId", "other");
+  tree = h.render();
+  assert.equal(h.select(tree, "locationId").props.value, "");
+  (tree.find((n) => n.type === "button" && text(n.props.children) === "Escanear pallet")!.props.onClick as () => void)();
+  tree = h.render();
+  (tree.find((n) => n.type === "scanner")!.props.onScan as (value: string) => void)("PAL-1");
+  tree = h.render();
+  assert.equal(h.select(tree, "palletId").props.value, "pallet");
+  assert.ok(tree.some((n) => text(n.props.children).includes("Ubicación sugerida")));
+  assert.equal(h.calls.length, 0);
+  h.props.locationIds.pallet = "a";
+  assert.ok(!h.render().some((n) => n.type === "button" && text(n.props.children) === "Aceptar sugerencia"));
 });
 
 test("TRZ-101: con un solo depósito, el alta de ubicación lo nombra y lo envía", () => {

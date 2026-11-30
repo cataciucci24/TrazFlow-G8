@@ -20,13 +20,14 @@ import { SearchableSelect } from "./searchable-select";
 import { LocationsNavigation } from "./locations-navigation";
 import { CapacityEditor } from "./capacity-editor";
 import { occupancy, occupancyCounts } from "@/lib/locations/capacity";
+import { suggestLocation } from "@/lib/locations/suggest";
 
 const initial: LocationActionState = { error: null, success: null };
 function Result({ state }: { state: LocationActionState }) {
   return <>{state.error && <InlineAlert variant="danger">{state.error}</InlineAlert>}{state.success && <InlineAlert variant="success">{state.success}</InlineAlert>}</>;
 }
-export function LocationsPanel({ locations, pallets, warehouses = [], layouts = {}, locationIds, canMove, canGenerate = false, initialPalletId = "" }: {
-  locations: WarehouseLocation[]; pallets: Pallet[]; warehouses?: Warehouse[]; layouts?: Record<string, WarehouseLayout>; locationIds: Record<string, string | null>; canMove: boolean; canGenerate?: boolean; initialPalletId?: string;
+export function LocationsPanel({ locations, pallets, warehouses = [], layouts = {}, locationIds, companyId, canMove, canGenerate = false, initialPalletId = "" }: {
+  locations: WarehouseLocation[]; pallets: Pallet[]; warehouses?: Warehouse[]; layouts?: Record<string, WarehouseLayout>; locationIds: Record<string, string | null>; companyId: string; canMove: boolean; canGenerate?: boolean; initialPalletId?: string;
 }) {
   const router = useRouter();
   const created = useLocationFeedback();
@@ -51,7 +52,15 @@ export function LocationsPanel({ locations, pallets, warehouses = [], layouts = 
   const selectedLayout = selectedWarehouse ? layouts[selectedWarehouse] ?? DEFAULT_LAYOUT : null;
   const locationDescription = (location: WarehouseLocation) => formatLocationCoordinates(location, layouts[location.warehouse_code] ?? DEFAULT_LAYOUT);
   const sameLocation = Boolean(pallet && destination && locationIds[palletId] === locationId);
+  const suggestion = canMove ? suggestLocation(pallet ? { ...pallet, currentLocationId: locationIds[pallet.id] ?? null } : undefined, companyId, warehouses, locations, counts) : { kind: "ineligible" as const };
+  const destinationCount = destination ? counts.get(destination.id) ?? 0 : 0;
+  const destinationOccupancy = destination ? occupancy(destinationCount, destination.capacity) : null;
   const clearMoveError = moved.clearError;
+
+  const choosePallet = useCallback((id: string) => {
+    if (id !== palletId) setLocationId("");
+    setPalletId(id);
+  }, [palletId]);
 
   function submitCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -88,18 +97,19 @@ export function LocationsPanel({ locations, pallets, warehouses = [], layouts = 
     if (scan === "pallet") {
       setScanVersion((version) => version + 1);
       const found = pallets.find((p) => p.qrCode === value.trim());
-      if (!found) { setPalletId(""); setScanError("El pallet no existe o no pertenece a tu empresa."); return; }
-      setPalletId(found.id);
+      if (!found) { choosePallet(""); setScanError("El pallet no existe o no pertenece a tu empresa."); return; }
+      choosePallet(found.id);
     } else {
       const found = findScannedLocation(locations, value);
       if (!found) { setScanError("La ubicación no existe o no pertenece a tu empresa."); return; }
-      if (pallet?.warehouseCode && found.warehouse_code !== pallet.warehouseCode) {
-        setScanError(`La ubicación ${found.code} es del depósito ${found.warehouse_code} y el pallet está en ${pallet.warehouseCode}.`);
+      const scannedPalletWarehouse = pallets.find((p) => p.id === palletId)?.warehouseCode;
+      if (scannedPalletWarehouse && found.warehouse_code !== scannedPalletWarehouse) {
+        setScanError(`La ubicación ${found.code} es del depósito ${found.warehouse_code} y el pallet está en ${scannedPalletWarehouse}.`);
         return;
       }
       setLocationId(found.id);
     }
-  }, [scan, pallets, locations, pallet, clearMoveError]);
+  }, [scan, pallets, locations, palletId, clearMoveError, choosePallet, setScan]);
   return <div className="space-y-8">
     <LocationsNavigation canGenerate={canGenerate} canMove={canMove} />
     <section id="crear-ubicacion" className="surface scroll-mt-40 space-y-4 p-6 lg:scroll-mt-24">
@@ -117,13 +127,18 @@ export function LocationsPanel({ locations, pallets, warehouses = [], layouts = 
     <section id="consultar-pallet" className="surface scroll-mt-40 space-y-4 p-6 lg:scroll-mt-24">
       <SectionHeader title={canMove ? "Asignar o cambiar ubicación" : "Consultar ubicación de un pallet"} />
       <form onSubmit={submitMove} aria-busy={moving} className="space-y-4">
-        <SearchableSelect label="Pallet" placeholder="Seleccionar pallet" name="palletId" value={palletId} required disabled={moving} options={pallets.map((p) => ({ value: p.id, label: `${p.qrCode} · ${p.productName}`, search: p.productSku }))} onChange={(value) => { setPalletId(value); clearMoveError(); setScanError(null); }} />
+        <SearchableSelect label="Pallet" placeholder="Seleccionar pallet" name="palletId" value={palletId} required disabled={moving} options={pallets.map((p) => ({ value: p.id, label: `${p.qrCode} · ${p.productName}`, search: p.productSku }))} onChange={(value) => { choosePallet(value); clearMoveError(); setScanError(null); }} />
         <button type="button" className="button-secondary" disabled={moving} onClick={() => { setScanError(null); clearMoveError(); setScan("pallet"); }}>Escanear pallet</button>
         {pallet && <div className="space-y-2 text-sm"><p>Ubicación actual: <strong>{pallet.currentLocation ?? "Sin asignar"}</strong></p><Link className="table-action" href={`/dashboard/traceability?qr=${encodeURIComponent(pallet.qrCode)}`}>Ver ficha e historial</Link></div>}
         {pallet && <PalletScanDetails key={`${pallet.id}:${pallet.currentLocation}:${moved.state.success}:${scanVersion}`} qrCode={pallet.qrCode} />}
         {canMove && <>
-          <SearchableSelect label="Ubicación de destino" placeholder="Seleccionar ubicación" name="locationId" value={locationId} required disabled={moving} options={destinations.map((l) => ({ value: l.id, label: `${l.warehouse_code} / ${l.code} · ${locationDescription(l)}` }))} onChange={(value) => { setLocationId(value); clearMoveError(); setScanError(null); }} />
+          {suggestion.kind === "suggested" && <div className="rounded border border-[var(--border)] bg-[var(--surface)] p-4 space-y-2"><strong>Ubicación sugerida</strong><p>{suggestion.location.warehouse_code} / {suggestion.location.code} · {locationDescription(suggestion.location)}</p><p>{suggestion.count}{suggestion.known ? ` / ${suggestion.location.capacity} pallets · ${Number(occupancy(suggestion.count, suggestion.location.capacity).percent?.toFixed(1))}% · ${occupancy(suggestion.count, suggestion.location.capacity).label}` : " pallets · Capacidad sin definir"}</p><p className="text-sm">{suggestion.known ? "Tiene el menor porcentaje de ocupación entre las ubicaciones disponibles." : "Tiene la menor cantidad de pallets entre las ubicaciones sin capacidad definida. El espacio disponible no está verificado: comprobalo físicamente."}</p><button type="button" className="button-secondary" disabled={moving} onClick={() => { setLocationId(suggestion.location.id); clearMoveError(); setScanError(null); }}>Aceptar sugerencia</button></div>}
+          {suggestion.kind === "no_locations" && <InlineAlert>El depósito no tiene ubicaciones. Podés consultar el catálogo o seleccionar manualmente cuando exista una ubicación.</InlineAlert>}
+          {suggestion.kind === "full" && <InlineAlert>No hay sugerencias disponibles: las ubicaciones con capacidad definida están completas. Podés elegir una manualmente.</InlineAlert>}
+          <SearchableSelect label="Ubicación de destino" placeholder="Seleccionar ubicación" name="locationId" value={destination?.id ?? ""} required disabled={moving} options={destinations.map((l) => ({ value: l.id, label: `${l.warehouse_code} / ${l.code} · ${locationDescription(l)}` }))} onChange={(value) => { setLocationId(value); clearMoveError(); setScanError(null); }} />
           <button type="button" className="button-secondary" disabled={moving} onClick={() => { setScanError(null); clearMoveError(); setScan("location"); }}>Escanear ubicación</button>
+          {destination && destinationOccupancy?.percent === null && <InlineAlert>La capacidad no está definida; no se puede verificar el espacio disponible. Comprobalo físicamente.</InlineAlert>}
+          {destination && destinationOccupancy?.percent !== null && destinationOccupancy && destinationOccupancy.percent >= 100 && <InlineAlert>La ubicación está {destinationOccupancy.percent > 100 ? "con capacidad excedida" : "completa"}: {destinationCount} / {destination.capacity} pallets ({Number(destinationOccupancy.percent.toFixed(1))}%). La capacidad es orientativa.</InlineAlert>}
           <input type="hidden" name="expectedLocationId" value={palletId ? locationIds[palletId] ?? "" : ""} />
           {pallet && !canLocatePallet(pallet.status) && <InlineAlert variant="danger">El pallet ya no está en depósito.</InlineAlert>}
           {sameLocation && <InlineAlert>El pallet ya se encuentra en esta ubicación.</InlineAlert>}
