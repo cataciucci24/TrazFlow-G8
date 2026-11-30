@@ -197,6 +197,26 @@ test("TRZ-67: escaneo y cambio de pallet recalculan sin mover; actualización co
   assert.ok(!h.render().some((n) => n.type === "button" && text(n.props.children) === "Aceptar sugerencia"));
 });
 
+test("TRZ-67: permite confirmar movimientos a destinos completos o excedidos", async () => {
+  for (const count of [1, 2]) {
+    const h = harness();
+    h.props.locations[0].capacity = 1;
+    h.props.locationIds.pallet = "b";
+    h.props.pallets[0] = { ...h.props.pallets[0], currentLocationId: "b" };
+    for (let i = 0; i < count; i++) {
+      h.props.pallets.push({ ...h.props.pallets[0], id: `occupied-${i}`, currentLocationId: "a" });
+    }
+    h.change(h.render(), "locationId", "a");
+    const tree = h.render();
+    assert.ok(tree.some((n) => text(n.props.children).includes(count === 1 ? "ubicación está completa" : "ubicación está con capacidad excedida")));
+    assert.equal(tree.find((n) => n.type === "button" && text(n.props.children) === "Confirmar ubicación")!.props.disabled, false);
+    await h.submit(tree);
+    assert.equal(h.calls.length, 1);
+    assert.equal(h.calls[0].get("locationId"), "a");
+    assert.equal(h.calls[0].get("expectedLocationId"), "b");
+  }
+});
+
 test("TRZ-101: con un solo depósito, el alta de ubicación lo nombra y lo envía", () => {
   const h = harness();
   h.props.warehouses = [{ code: "DEP-01", name: "Depósito Central", externalId: null, sourceSystem: "trazflow", active: true, syncedAt: null }];
