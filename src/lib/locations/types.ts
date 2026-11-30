@@ -7,6 +7,7 @@
   rack: string | null;
   level: string | null;
   position: string | null;
+  capacity: number | null;
 };
 export type LocationEvent = {
   id: string;

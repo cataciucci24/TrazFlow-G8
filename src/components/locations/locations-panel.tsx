@@ -1,6 +1,6 @@
 ﻿"use client";
 import Link from "next/link";
-import { useCallback, useState, useTransition, type FormEvent } from "react";
+import { useCallback, useMemo, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { QrScanner } from "@/components/pallet-validation/qr-scanner";
 import { PalletScanDetails } from "@/components/pallets/pallet-scan-details";
@@ -18,6 +18,8 @@ import { LocationGenerator } from "./location-generator";
 import { useLocationFeedback } from "./use-location-feedback";
 import { SearchableSelect } from "./searchable-select";
 import { LocationsNavigation } from "./locations-navigation";
+import { CapacityEditor } from "./capacity-editor";
+import { occupancy, occupancyCounts } from "@/lib/locations/capacity";
 
 const initial: LocationActionState = { error: null, success: null };
 function Result({ state }: { state: LocationActionState }) {
@@ -38,6 +40,8 @@ export function LocationsPanel({ locations, pallets, warehouses = [], layouts = 
   const [scanVersion, setScanVersion] = useState(0);
   const [filter, setFilter] = useState("");
   const [creationWarehouse, setCreationWarehouse] = useState("");
+  const [editingCapacity, setEditingCapacity] = useState<WarehouseLocation | null>(null);
+  const counts = useMemo(() => occupancyCounts(pallets), [pallets]);
   const pallet = pallets.find((p) => p.id === palletId);
   // TRZ-101: un pallet solo se ubica en su depósito (mover entre depósitos es una transferencia, fuera de alcance).
   const destinations = pallet?.warehouseCode ? locations.filter((l) => l.warehouse_code === pallet.warehouseCode) : locations;
@@ -104,6 +108,7 @@ export function LocationsPanel({ locations, pallets, warehouses = [], layouts = 
         <label className="form-label">Código único<input name="code" disabled={creating} required maxLength={40} pattern="[A-Za-z0-9][A-Za-z0-9_-]{0,39}" className="form-control mt-2" /></label>
         {active.length > 1 ? <SearchableSelect label="Depósito" placeholder="Seleccioná el depósito" name="warehouseCode" value={selectedWarehouse} required disabled={creating} options={active.map((warehouse) => ({ value: warehouse.code, label: warehouseLabel(warehouse) }))} onChange={(value) => { setCreationWarehouse(value); created.clearError(); }} /> : <input type="hidden" name="warehouseCode" value={selectedWarehouse} />}
         {selectedLayout?.map((level, index) => <label key={`${selectedWarehouse}-${index}`} className="form-label">{level.label}<input name={LOCATION_COORDINATES[index]} disabled={creating} required maxLength={40} className="form-control mt-2" /></label>)}
+        {canGenerate && <label className="form-label">Capacidad máxima (pallets, opcional)<input name="capacity" type="number" min="1" max="2147483647" step="1" disabled={creating} className="form-control mt-2" /></label>}
         <button disabled={creating || !selectedLayout} className="button-primary self-end">{creating ? "Creando…" : "Crear ubicación"}</button>
         <div className="sm:col-span-2"><Result state={created.state} /></div>
       </form>
@@ -130,13 +135,14 @@ export function LocationsPanel({ locations, pallets, warehouses = [], layouts = 
       </form>
     </section>
     <section id="ubicaciones-disponibles" className="scroll-mt-40 space-y-4 lg:scroll-mt-24">
-      <SectionHeader title="Ubicaciones disponibles" description="Una ubicación puede contener varios pallets; no se administra capacidad." />
+      <SectionHeader title="Ubicaciones disponibles" description="La capacidad es orientativa y no bloquea los movimientos." />
       <label className="form-label">Buscar por código<input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} className="form-control mt-2" /></label>
-      <TableShell label="Catálogo de ubicaciones"><table className="data-table"><thead><tr><th>Depósito / Código</th><th>Coordenadas</th><th>Pallets</th><th>Etiqueta</th></tr></thead><tbody>
-        {locations.filter((l) => l.code.includes(filter.trim().toUpperCase())).map((l) => <tr key={l.id}><td className="font-mono">{l.warehouse_code} / {l.code}</td><td>{locationDescription(l)}</td><td>{Object.values(locationIds).filter((id) => id === l.id).length}</td><td><LocationQr location={l} layout={layouts[l.warehouse_code] ?? DEFAULT_LAYOUT} /></td></tr>)}
+      <TableShell label="Catálogo de ubicaciones"><table className="data-table"><thead><tr><th>Depósito / Código</th><th>Coordenadas</th><th>Ocupación</th><th>Etiqueta</th>{canGenerate && <th>Capacidad</th>}</tr></thead><tbody>
+        {locations.filter((l) => l.code.includes(filter.trim().toUpperCase())).map((l) => { const count = counts.get(l.id) ?? 0; const state = occupancy(count, l.capacity); return <tr key={l.id}><td className="font-mono">{l.warehouse_code} / {l.code}</td><td>{locationDescription(l)}</td><td><div>{count}{l.capacity === null ? " pallets" : ` / ${l.capacity} pallets · ${Number(state.percent?.toFixed(1))}%`}</div><div className="text-sm">{state.label}</div>{state.percent !== null && <div className="mt-1 h-2 w-28 overflow-hidden rounded bg-stone-200" role="progressbar" aria-label={`Ocupación de ${l.code}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(state.percent, 100)} aria-valuetext={`${Number(state.percent.toFixed(1))}%`}><div className={`h-full ${state.color}`} style={{ width: `${Math.min(state.percent, 100)}%` }} /></div>}</td><td><LocationQr location={l} layout={layouts[l.warehouse_code] ?? DEFAULT_LAYOUT} /></td>{canGenerate && <td><button type="button" className="table-action" onClick={() => setEditingCapacity(l)}>Editar capacidad</button></td>}</tr>; })}
       </tbody></table></TableShell>
       {locations.length === 0 && <p className="text-sm text-stone-500">Todavía no hay ubicaciones. Creá la primera para comenzar.</p>}
     </section>
     {scan && <QrScanner title={scan === "location" ? "Escanear ubicación" : "Escanear pallet"} description="Apuntá la cámara al código QR de la etiqueta." disabled={moving} onCancel={() => setScan(null)} onScan={onScan} />}
+    {editingCapacity && <CapacityEditor location={editingCapacity} count={counts.get(editingCapacity.id) ?? 0} onClose={() => setEditingCapacity(null)} />}
   </div>;
 }

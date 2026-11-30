@@ -29,6 +29,7 @@ function harness() {
   let nextResult: LocationActionState = { success: "Movimiento registrado", error: null };
   const hooks = {
     useCallback: (fn: unknown) => fn,
+    useMemo: (fn: () => unknown) => fn(),
     useState: (initial: unknown) => {
       const index = cursor++;
       if (!(index in states)) states[index] = initial;
@@ -56,6 +57,8 @@ function harness() {
     if (name.endsWith("location-generator")) return { LocationGenerator: "generator" };
     if (name.endsWith("searchable-select")) return { SearchableSelect: "searchable-select" };
     if (name.endsWith("locations-navigation")) return { LocationsNavigation: "locations-navigation" };
+    if (name.endsWith("capacity-editor")) return { CapacityEditor: "capacity-editor" };
+    if (name === "@/lib/locations/capacity") return require("../../lib/locations/capacity.ts");
     if (name === "@/lib/locations/coordinates") return require("../../lib/locations/coordinates.ts");
     if (name === "@/lib/locations/format") return require("../../lib/locations/format.ts");
     if (name === "@/lib/warehouses/layout") return require("../../lib/warehouses/layout.ts");
@@ -66,7 +69,7 @@ function harness() {
     return require(name);
   }, compiled, compiled.exports);
   const props: Parameters<typeof LocationsPanel>[0] = {
-    locations: ["a", "b"].map((id) => ({ id, company_id: "company", warehouse_code: "DEP-01", code: id.toUpperCase(), aisle: "1", rack: "1", level: "1", position: id })),
+    locations: ["a", "b"].map((id) => ({ id, company_id: "company", warehouse_code: "DEP-01", code: id.toUpperCase(), aisle: "1", rack: "1", level: "1", position: id, capacity: null })),
     pallets: [{ id: "pallet", qrCode: "PAL-1", status: "in_warehouse", currentLocation: null, warehouseCode: "DEP-01", productName: "Producto", productSku: "SKU", batchNumber: "L", quantity: 1, unitOfMeasure: "unidades" }],
     locationIds: { pallet: null }, canMove: true, initialPalletId: "pallet",
   };
@@ -129,11 +132,24 @@ test("un error de movimiento conserva la selección y se limpia al corregirla", 
 
 test("TRZ-101: solo se ofrecen ubicaciones del depósito del pallet", () => {
   const h = harness();
-  h.props.locations.push({ id: "n", company_id: "company", warehouse_code: "DEPOSITO-NORTE", code: "N1", aisle: "1", rack: "1", level: "1", position: "n" });
+  h.props.locations.push({ id: "n", company_id: "company", warehouse_code: "DEPOSITO-NORTE", code: "N1", aisle: "1", rack: "1", level: "1", position: "n", capacity: null });
   const options = (tree: Element[]) => (h.select(tree, "locationId").props.options as { value: string }[]).map((option) => option.value);
   assert.deepEqual(options(h.render()), ["a", "b"]);
   h.props.pallets[0] = { ...h.props.pallets[0], warehouseCode: "DEPOSITO-NORTE" };
   assert.deepEqual(options(h.render()), ["n"]);
+});
+
+test("TRZ-67: solo logística puede configurar capacidad y ambos roles ven ocupación", () => {
+  const h = harness();
+  h.props.locations[0].capacity = 1;
+  h.props.pallets[0] = { ...h.props.pallets[0], currentLocationId: "a" };
+  let tree = h.render();
+  assert.ok(tree.some((n) => text(n.props.children).includes("Completa")));
+  assert.ok(!tree.some((n) => n.type === "button" && text(n.props.children).includes("Editar capacidad")));
+  h.props.canGenerate = true;
+  tree = h.render();
+  assert.ok(tree.some((n) => n.type === "button" && text(n.props.children).includes("Editar capacidad")));
+  assert.ok(tree.some((n) => n.type === "input" && n.props.name === "capacity"));
 });
 
 test("TRZ-101: con un solo depósito, el alta de ubicación lo nombra y lo envía", () => {
