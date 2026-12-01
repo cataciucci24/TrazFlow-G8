@@ -8,8 +8,10 @@ const selected = process.argv.flatMap((arg, index, args) => arg.startsWith("--pr
 // Heredan la suite elegida para conservar proyectos, entorno y modo demo.
 const suite = selected[0] ?? process.env.TRAZFLOW_PLAYWRIGHT_PROJECT ?? "e2e";
 process.env.TRAZFLOW_PLAYWRIGHT_PROJECT = suite;
+// Los snapshots de accesibilidad en fallos pueden contener la clave TOTP.
+if (suite === "mfa") process.env.PLAYWRIGHT_NO_COPY_PROMPT = "1";
 if (selected.length > 1) throw new Error("Ejecutá una suite por vez con --project=<suite>.");
-const local = ["plan-changes", "stock-import", "stock-import-erp", "subscription"].includes(suite);
+const local = ["plan-changes", "stock-import", "stock-import-erp", "subscription", "mfa"].includes(suite);
 const listing = process.argv.includes("--list");
 if (listing) {
   process.env.TRZ_LOCAL_SERVICE_KEY = "listing-only-dummy-key";
@@ -22,10 +24,11 @@ if (local && !listing) {
   process.env.TRZ_LOCAL_SERVICE_KEY = status.SERVICE_ROLE_KEY;
   process.env.TRZ_LOCAL_ANON_KEY = status.ANON_KEY;
 }
-const browserUse = { ...devices["Desktop Chrome"] };
+const browserUse = { ...devices["Desktop Chrome"], ...(process.env.TRAZFLOW_PLAYWRIGHT_CHANNEL ? { channel: process.env.TRAZFLOW_PLAYWRIGHT_CHANNEL } : {}) };
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  outputDir: `./test-results/${suite}`,
 
   fullyParallel: false,
   workers: 1,
@@ -35,7 +38,7 @@ export default defineConfig({
   use: {
     baseURL: "http://127.0.0.1:3100",
     trace: "retain-on-failure",
-    video: "retain-on-failure",
+    video: process.env.TRAZFLOW_E2E_NO_VIDEO === "1" ? "off" : "retain-on-failure",
     screenshot: "only-on-failure",
   },
   metadata: { presentation: suite === "demo" },
@@ -45,9 +48,9 @@ export default defineConfig({
       use: { ...browserUse, actionTimeout: 20_000, navigationTimeout: 60_000 } },
     { name: "demo", testMatch: "driver-delivery.spec.ts", timeout: 120_000, use: { ...browserUse, video: "on" as const, launchOptions: { slowMo: 1200 } } },
     { name: "forecast", testMatch: "next-orders.spec.ts", use: browserUse },
-    ...["plan-changes", "stock-import", "stock-import-erp", "subscription"].map(name => ({
+    ...["plan-changes", "stock-import", "stock-import-erp", "subscription", "mfa"].map(name => ({
       name, testDir: "./tests/local", testMatch: name + ".spec.ts", timeout: 120_000,
-      use: { ...browserUse, baseURL: "http://127.0.0.1:3102" },
+      use: { ...browserUse, baseURL: "http://127.0.0.1:3102", ...(name === "mfa" ? { trace: "off" as const, screenshot: "off" as const, video: "off" as const, ...(process.env.TRAZFLOW_PLAYWRIGHT_CHANNEL ? { channel: process.env.TRAZFLOW_PLAYWRIGHT_CHANNEL } : {}) } : {}) },
     })),
   ].filter(project => listing || project.name === suite),
   webServer: listing ? [] : local ? [{

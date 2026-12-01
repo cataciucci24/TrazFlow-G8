@@ -53,6 +53,7 @@ export function paidThrough(payments: readonly CompanyPayment[], today: string):
 
 export type SubscriptionAccess = {
   available: boolean; canceledAt: string | null; accessUntil: string | null; ended: boolean;
+  reason?: "unauthorized" | "unavailable" | "missing" | "unassigned";
 };
 
 export type CancelSubscriptionState = { error: string | null };

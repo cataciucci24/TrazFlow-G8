@@ -40,7 +40,8 @@ export async function login(formData: FormData) {
 /** Cierra la sesión y vuelve al login. */
 export async function logout() {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  const { error } = await supabase.auth.signOut({ scope: "local" });
+  if (error) redirect("/auth/error?logout=1");
 
   revalidatePath("/", "layout");
   redirect("/login");

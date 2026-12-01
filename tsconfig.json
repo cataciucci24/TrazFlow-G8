@@ -47,7 +47,9 @@
     ".next/plan-changes-local/types/**/*.ts",
     ".next/plan-changes-local/dev/types/**/*.ts",
     ".next/subscription-local/types/**/*.ts",
-    ".next/subscription-local/dev/types/**/*.ts"
+    ".next/subscription-local/dev/types/**/*.ts",
+    ".next/mfa-local/types/**/*.ts",
+    ".next/mfa-local/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

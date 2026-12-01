@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   title: "Ingresar | TrazFlow",
 };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ "verify-email"?: string; registered?: string }> }) {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ "verify-email"?: string; registered?: string; next?: string }> }) {
   const params = await searchParams;
   const successMessage = params["verify-email"] === "1"
     ? "Después de verificar tu mail, iniciá sesión para completar tu solicitud de acceso."
@@ -39,7 +39,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
         <div className="surface p-6 sm:p-8">
           {successMessage && <InlineAlert variant="success" className="mb-6">{successMessage}</InlineAlert>}
-          <LoginForm />
+          <LoginForm next={params.next} />
         </div>
 
       <p className="text-center text-sm text-stone-500">

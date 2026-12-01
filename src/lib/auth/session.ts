@@ -7,6 +7,7 @@ import { getAccessRequest } from "@/lib/access-requests/queries";
 import type { UserProfile, UserRole } from "@/lib/types";
 import { canAccessDashboard, toUserProfile, type StoredUserProfile } from "@/lib/auth/profile";
 import { getSubscriptionAccess } from "@/lib/plans/payments-query";
+import { readAuthState } from "@/lib/auth/mfa";
 
 /**
  * Capa de acceso a la sesión (Data Access Layer).
@@ -20,14 +21,20 @@ import { getSubscriptionAccess } from "@/lib/plans/payments-query";
  */
 
 /** Usuario autenticado (tabla auth.users), o null si no hay sesión. */
-export const getUser = cache(async (): Promise<User | null> => {
+export const getAuthState = cache(async () => {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  return user;
+  return readAuthState(supabase);
 });
+
+export const getUser = cache(async (): Promise<User | null> => (await getAuthState())?.user ?? null);
+
+export async function requireMfa(): Promise<User> {
+  let state;
+  try { state = await getAuthState(); } catch { redirect("/auth/error"); }
+  if (!state) redirect("/login");
+  if (state.requiresMfa) redirect("/auth/verify");
+  return state.user;
+}
 
 /**
  * Perfil completo del usuario logueado (name, role, company_id).
@@ -38,8 +45,11 @@ export const getUser = cache(async (): Promise<User | null> => {
  * la base, y disfrazarlos de "perfil inexistente" hace imposible diagnosticarlos.
  */
 export const getUserProfile = cache(async (): Promise<StoredUserProfile | null> => {
-  const user = await getUser();
-  if (!user) return null;
+  let state;
+  try { state = await getAuthState(); } catch { redirect("/auth/error"); }
+  if (!state) return null;
+  if (state.requiresMfa) redirect("/auth/verify");
+  const user = state.user;
 
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -68,10 +78,7 @@ export const getUserProfile = cache(async (): Promise<StoredUserProfile | null> 
  * Usar en layouts/páginas privadas y al principio de cada Server Action.
  */
 export async function requireUser(): Promise<User> {
-  const user = await getUser();
-  if (!user) redirect("/login");
-
-  return user;
+  return requireMfa();
 }
 
 /**
@@ -92,7 +99,9 @@ export async function requireUserProfile(): Promise<UserProfile> {
     redirect("/login?error=perfil-incompleto");
   }
   if (!canAccessDashboard(profile)) redirect("/access-status");
-  if ((await getSubscriptionAccess()).ended) redirect("/access-status");
+  const access = await getSubscriptionAccess();
+  if (!access.available) throw new Error("No se pudo verificar el estado de la suscripción.");
+  if (access.ended) redirect("/access-status");
 
   return profile;
 }
