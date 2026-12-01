@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/client";
 import { readAuthState, safeDestination } from "@/lib/auth/mfa";
+import { EmailOtpForm } from "@/app/login/email-otp-form";
 
 /** Inicia sesión en el navegador para que Supabase persista la cookie de sesión. */
 export function LoginForm({ next }: { next?: string }) {
@@ -16,6 +17,9 @@ export function LoginForm({ next }: { next?: string }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
+  const [emailOtp, setEmailOtp] = useState(false);
+
+  if (emailOtp) return <EmailOtpForm next={next} onBack={() => setEmailOtp(false)} />;
 
   async function handleSubmit(formData: FormData) {
     if (submitLocked.current) return;
@@ -101,6 +105,9 @@ export function LoginForm({ next }: { next?: string }) {
 
       <button type="submit" className="button-primary w-full" disabled={isPending} aria-busy={isPending}>
         {isPending ? "Ingresando…" : "Ingresar"}
+      </button>
+      <button type="button" className="w-full text-sm font-semibold underline underline-offset-2" disabled={isPending} onClick={() => setEmailOtp(true)}>
+        Ingresar con código por correo
       </button>
     </form>
   );

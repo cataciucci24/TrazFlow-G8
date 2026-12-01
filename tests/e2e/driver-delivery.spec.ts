@@ -40,7 +40,7 @@ test(`el chofer procesa un QR y la entrega queda cerrada (${viewport.width}px)`,
     await page.getByLabel('Email').fill('chofer@trazflow.test');
     await page.getByLabel('Contraseña').fill('test1234');
     await present();
-    await page.getByRole('button', { name: 'Ingresar' }).click();
+    await page.getByRole('button', { name: 'Ingresar', exact: true }).click();
     // La primera navegación compila dashboard y entregas en next dev.
     await expect(page.getByRole('heading', { name: 'Mis entregas' })).toBeVisible({ timeout: 60_000 });
     await present();
