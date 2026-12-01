@@ -30,6 +30,35 @@ Verificaciones locales registradas: los bloques A, B y B.2 pasaron las pruebas m
 
 La adaptación de validación de carga se probó manualmente con dos pallets en depósitos de distinta distribución. La integración ERP utilizada en las pruebas fue simulada; no acredita una integración con un ERP real.
 
+## Capacidad y sugerencia de ubicación (TRZ-67)
+
+TRZ-67 ayuda al operador a ubicar un pallet físicamente presente que todavía no tiene ubicación, incluidos los reingresos elegibles. La sugerencia se presenta en «Asignar o cambiar ubicación» y respeta la empresa y el depósito activo del pallet. Los movimientos de pallets ya ubicados conservan el flujo existente y no generan una sugerencia de recepción.
+
+### Configuración y ocupación
+
+- La capacidad es opcional, se expresa en cantidad máxima de pallets y debe ser un entero positivo. `NULL` significa que no se configuró: no significa capacidad infinita ni confirma que exista espacio físico.
+- Logística puede definirla al crear una ubicación, editarla o quitarla, tanto en depósitos manuales como ERP. El operador conserva el alta individual sin capacidad y puede consultar ocupación y mover pallets. La base restringe la configuración de capacidad a Logística de la misma empresa; la edición comprueba el valor anterior para detectar cambios concurrentes.
+- En la generación masiva, Logística puede indicar una capacidad común para las ubicaciones nuevas. Las ubicaciones omitidas por coordenadas duplicadas conservan su capacidad. Se mantiene el límite de 2.000 combinaciones de TRZ-115.
+- Se cuentan solo pallets `in_warehouse` o `assigned` cuyo `current_location_id` corresponde a la ubicación. El mapa se calcula con los pallets paginados de la pantalla, sin una consulta por ubicación ni contador persistido.
+- Con capacidad conocida: vacía es 0; disponible es mayor a 0% y menor a 80%; casi completa va de 80% a menos de 100%; completa es 100%; excedida es más de 100%. Se muestra el porcentaje real y la barra se limita visualmente al 100%. Sin capacidad se muestra la cantidad, sin porcentaje ni barra.
+- La capacidad es **orientativa, no restrictiva**. Puede reducirse por debajo de la ocupación con advertencia y confirmación, sin cambiar pallets ni historial. Seleccionar manualmente una ubicación completa o excedida muestra una advertencia, pero no bloquea un movimiento válido.
+
+### Sugerencia y confirmación
+
+Entre las ubicaciones del mismo depósito y empresa, se priorizan las que tienen capacidad conocida y espacio, por menor porcentaje de ocupación; el código y luego el UUID resuelven empates. Las ubicaciones completas o excedidas no se sugieren. Si no hay candidatas conocidas disponibles, se propone una sin capacidad configurada con la menor cantidad de pallets, advirtiendo que debe comprobarse físicamente el espacio; los empates usan el mismo orden. Si todas tienen capacidad conocida y están completas, o el depósito no tiene ubicaciones, se informa que no hay sugerencia.
+
+Aceptar solo selecciona el destino: el operador puede elegir otro y debe confirmar para ejecutar la asignación existente. Actualizar datos recalcula la sugerencia y conserva una selección manual válida. La recomendación **no reserva espacio** y la ocupación puede quedar desactualizada por operaciones simultáneas; debe actualizarse y verificarse antes de decidir. No se modificó `assign_pallet_location` ni se agregaron reservas o bloqueos por capacidad.
+
+### Migraciones, verificación y límites
+
+Después de las migraciones de TRZ-115 se incorporan `20261128100000_trz67_location_capacity.sql` (columna, restricciones y operaciones autorizadas) y `20261128110000_trz67_capacity_not_found_http.sql` (respuesta HTTP equivalente para ubicación inexistente o de otra empresa). Las ubicaciones previas conservan sus identificadores, códigos, QR, relaciones e historial; inicialmente su capacidad es `NULL`.
+
+Se realizaron nueve pruebas manuales del bloque de capacidad y nueve del bloque de sugerencias, incluyendo generación, permisos, selección alternativa y actualización entre sesiones. Las pruebas automatizadas cubren validaciones, ocupación, sugerencias, permisos y concurrencia. Las pruebas de escaneo son simuladas: **la lectura física de QR no fue validada**. Las pruebas con ERP simulado no sustituyen una integración ERP real. La aprobación formal del equipo sobre las decisiones de capacidad continúa pendiente.
+
+En la revisión final se ejecutaron typecheck, ESLint y el control de migraciones; Vitest informó 755 pruebas aprobadas y 10 omitidas. En una base aislada aprobaron las suites SQL de capacidad, TRZ-96, TRZ-101, TRZ-115 y TRZ-116, además de dos escenarios de concurrencia de TRZ-67. La prueba de la interfaz verifica que se pueda enviar un movimiento hacia una ubicación completa o excedida; usa una acción simulada y no reemplaza una prueba física. El test histórico `trz101_cloud_state_checks.sql` sigue condicionado por la ausencia de su fixture histórico y no se considera aprobado.
+
+Las pruebas E2E con fixtures HTTP locales aprobaron 23 casos del dashboard y 2 de pallets mixtos; los 11 tests unitarios del fixture también aprobaron. La primera ejecución del dashboard falló porque faltaba el navegador correspondiente a Playwright; tras instalarlo, la repetición aprobó los 23 casos.
+
 ### Seed local de demostración TRZ-115
 
 `supabase/seeds/trz115_warehouse_demo.sql` crea la empresa independiente **Demo distribuciones TRZ-115** y dos cuentas exclusivamente de prueba local, ambas con contraseña `test1234`:
