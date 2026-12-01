@@ -26,13 +26,14 @@ createServer(async (req, res) => {
   if (url.pathname === '/test/session') {
     const user = Object.values(users).find(user => user.profileRole === url.searchParams.get('role'));
     if (!user) return send({}, 400);
-    const token = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: user.id, aud: 'authenticated', role: 'authenticated', exp: 4102444800 })}.fixture`;
+    const token = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: user.id, aud: 'authenticated', role: 'authenticated', aal: 'aal1', exp: 4102444800 })}.fixture`;
     return send({ access_token: token, refresh_token: 'fixture-refresh', expires_at: 4102444800, expires_in: 360000, token_type: 'bearer', user });
   }
   let user;
   try { const token = req.headers.authorization?.replace(/^Bearer /, ''); user = users[JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()).sub]; } catch {}
   if (!user) return send({ message: 'No fixture session' }, 401);
   if (url.pathname === '/auth/v1/user') return send(user);
+  if (url.pathname === '/rest/v1/rpc/get_company_subscription_access') return send([{ canceled_at: null, access_until: null, ended: false }]);
   if (url.pathname === '/rest/v1/users') return send({ id: user.id, company_id: companyId, name: 'Operador de prueba', email: user.email, role: user.profileRole, revoked_at: null });
   if (failing) return send({ code: 'XX000', message: 'Simulated database failure' }, 500);
   const paginate = rows => rows.slice(Number(url.searchParams.get('offset') ?? 0), Number(url.searchParams.get('offset') ?? 0) + Number(url.searchParams.get('limit') ?? 500));

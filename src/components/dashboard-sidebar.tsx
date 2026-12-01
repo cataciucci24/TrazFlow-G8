@@ -114,6 +114,7 @@ export function DashboardSidebar({ role, companyPlan }: DashboardSidebarProps) {
           <p className="text-xs text-[var(--muted)]">Rol activo</p>
         </div>
       </div>}
+      <Link href="/dashboard/security" onNavigate={closeMenu} aria-current={pathname === "/dashboard/security" ? "page" : undefined} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100"><UserIcon /> Seguridad personal</Link>
       <LogoutButton className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-950">
         <LogoutIcon /> Cerrar sesión
       </LogoutButton>

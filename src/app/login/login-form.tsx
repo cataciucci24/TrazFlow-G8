@@ -6,9 +6,10 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/client";
+import { readAuthState, safeDestination } from "@/lib/auth/mfa";
 
 /** Inicia sesión en el navegador para que Supabase persista la cookie de sesión. */
-export function LoginForm() {
+export function LoginForm({ next }: { next?: string }) {
   const router = useRouter();
   const submitLocked = useRef(false);
   const [email, setEmail] = useState("");
@@ -40,7 +41,10 @@ export function LoginForm() {
         return;
       }
 
-      router.replace("/complete-registration");
+      const state = await readAuthState(supabase);
+      if (!state) throw new Error("Sesión no disponible");
+      const destination = safeDestination(next);
+      router.replace(state.requiresMfa ? `/auth/verify?next=${encodeURIComponent(destination)}` : destination);
       router.refresh();
     } catch {
       setError("No se pudo ingresar. Revisá tu conexión e intentá nuevamente.");

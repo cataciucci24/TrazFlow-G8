@@ -55,6 +55,7 @@ export default async function AccessStatusPage() {
     unknownRole = profile !== null && hasUnknownRole(profile);
     if (hasActiveProfile && profile) {
       const access = await getSubscriptionAccess();
+      if (!access.available) throw new Error("No se pudo verificar la suscripción.");
       if (access.ended) {
         endedOn = access.accessUntil;
         // Las facturas son el respaldo contable: siguen disponibles sin suscripción.
@@ -70,7 +71,7 @@ export default async function AccessStatusPage() {
     failed = true;
   }
   // Aprobado o restaurado: no hay nada que esperar en esta página.
-  if (hasActiveProfile && !endedOn) redirect("/dashboard");
+  if (hasActiveProfile && !endedOn && !failed) redirect("/dashboard");
 
   const status = request ? statuses[request.status] : null;
   // Solo tiene sentido volver a consultar mientras la solicitud está pendiente.

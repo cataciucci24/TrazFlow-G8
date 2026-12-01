@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { PAYMENT_SELECT, toPayment, type CompanyPayment, type PaymentRow, type SubscriptionAccess } from "./payments.ts";
+import { subscriptionAccessResult } from "./subscription-access";
 
 /** RLS restringe la lectura a logística activa de la propia empresa. */
 export const getCompanyPayments = cache(async (companyId: string): Promise<{ available: boolean; payments: CompanyPayment[] }> => {
@@ -25,15 +26,13 @@ export async function getCompanyPayment(companyId: string, paymentId: string): P
   return data ? toPayment(data as PaymentRow) : null;
 }
 
-/** Una falla de esta lectura nunca debe cortarle la operación a una empresa: no bloquea. */
+/** La respuesta vacía representa una empresa sin plan; los errores quedan diferenciados. */
 export const getSubscriptionAccess = cache(async (): Promise<SubscriptionAccess> => {
   try {
     const supabase = await createClient();
     const { data, error } = await supabase.rpc("get_company_subscription_access");
-    if (error) return { available: false, canceledAt: null, accessUntil: null, ended: false };
-    const row = data?.[0];
-    return { available: true, canceledAt: row?.canceled_at ?? null, accessUntil: row?.access_until ?? null, ended: row?.ended === true };
+    return subscriptionAccessResult(data, error);
   } catch {
-    return { available: false, canceledAt: null, accessUntil: null, ended: false };
+    return subscriptionAccessResult(null, { code: "unavailable" });
   }
 });

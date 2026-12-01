@@ -34,7 +34,7 @@ const palletContent = { item_id: 'item-demo', pallet_id: palletId, company_id: '
   product_name: product.name, product_sku: product.sku, unit_of_measure: product.unit_of_measure,
   quantity: pallet.quantity, lot_source_system: batch.source_system };
 const part = value => Buffer.from(JSON.stringify(value)).toString('base64url');
-const token = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: driverId, aud: 'authenticated', role: 'authenticated', exp: 4102444800 })}.fixture`;
+const token = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: driverId, aud: 'authenticated', role: 'authenticated', aal: 'aal1', exp: 4102444800 })}.fixture`;
 createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', '*');
@@ -61,7 +61,7 @@ createServer(async (req, res) => {
   }
   if (url.pathname === '/auth/v1/user') return send(user);
   if (url.pathname === '/rest/v1/company_payments') return send([]);
-  if (url.pathname === '/rest/v1/rpc/get_company_subscription_access') return send([]);
+  if (url.pathname === '/rest/v1/rpc/get_company_subscription_access') return send([{ canceled_at: null, access_until: null, ended: false }]);
   if (url.pathname === '/rest/v1/subscription_plans' || url.pathname === '/rest/v1/company_plans') {
     if (req.method !== 'GET') { planMutations++; return send({ message: 'Plans are read-only' }, 403); }
     if (plansUnavailable || (catalogUnavailable && url.pathname.endsWith('/subscription_plans')) || (companyPlanUnavailable && url.pathname.endsWith('/company_plans'))) return send({ code: 'PGRST205', message: 'Catalog unavailable' }, 503);
