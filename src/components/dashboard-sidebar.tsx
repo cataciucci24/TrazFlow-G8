@@ -50,7 +50,7 @@ export function DashboardSidebar({ role, companyPlan }: DashboardSidebarProps) {
   const traceabilityShowsLots = pathname.startsWith("/dashboard/traceability") && searchParams.get("view") === "lotes";
   const isPallets = pathname.startsWith("/dashboard/pallets") || (pathname.startsWith("/dashboard/traceability") && !traceabilityShowsLots);
   const isLots = pathname.startsWith("/dashboard/lots") || traceabilityShowsLots;
-  const isInventory = pathname.startsWith("/dashboard/inventory");
+  const isInventory = pathname.startsWith("/dashboard/inventory") && !pathname.startsWith("/dashboard/inventory/count");
   const isAlerts = pathname.startsWith("/dashboard/alerts");
   const isStagnant = pathname.startsWith("/dashboard/stagnant");
   const detailTitle = role === "warehouse_operator" ? "Confirmar despacho" : "Órdenes de despacho";
@@ -74,6 +74,8 @@ export function DashboardSidebar({ role, companyPlan }: DashboardSidebarProps) {
       : [{ href: "/dashboard", label: detailTitle, icon: <ScanIcon />, active: pathname === "/dashboard" || pathname.startsWith("/dashboard/orders/") }];
 
   if (role === "warehouse_operator") links.push({ href: "/dashboard/pallets/armar", label: "Armar pallet", icon: <PalletIcon />, active: pathname.startsWith("/dashboard/pallets/armar") });
+
+  if (role !== "driver_operator") links.push({ href: "/dashboard/inventory/count", label: "Conteo de inventario", icon: <InventoryIcon />, active: pathname.startsWith("/dashboard/inventory/count") });
 
   if (role !== "driver_operator") links.push({ href: "/dashboard/locations", label: "Ubicaciones", icon: <InventoryIcon />, active: pathname.startsWith("/dashboard/locations") });
 

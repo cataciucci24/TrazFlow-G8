@@ -9,9 +9,9 @@ const selected = process.argv.flatMap((arg, index, args) => arg.startsWith("--pr
 const suite = selected[0] ?? process.env.TRAZFLOW_PLAYWRIGHT_PROJECT ?? "e2e";
 process.env.TRAZFLOW_PLAYWRIGHT_PROJECT = suite;
 // Los snapshots de accesibilidad en fallos pueden contener la clave TOTP.
-if (["mfa", "email-otp"].includes(suite)) process.env.PLAYWRIGHT_NO_COPY_PROMPT = "1";
+if (["mfa", "email-otp", "inventory-count"].includes(suite)) process.env.PLAYWRIGHT_NO_COPY_PROMPT = "1";
 if (selected.length > 1) throw new Error("Ejecutá una suite por vez con --project=<suite>.");
-const local = ["plan-changes", "stock-import", "stock-import-erp", "subscription", "mfa", "email-otp"].includes(suite);
+const local = ["plan-changes", "stock-import", "stock-import-erp", "subscription", "mfa", "email-otp", "inventory-count"].includes(suite);
 const listing = process.argv.includes("--list");
 if (listing) {
   process.env.TRZ_LOCAL_SERVICE_KEY = "listing-only-dummy-key";
@@ -48,9 +48,9 @@ export default defineConfig({
       use: { ...browserUse, actionTimeout: 20_000, navigationTimeout: 60_000 } },
     { name: "demo", testMatch: "driver-delivery.spec.ts", timeout: 120_000, use: { ...browserUse, video: "on" as const, launchOptions: { slowMo: 1200 } } },
     { name: "forecast", testMatch: "next-orders.spec.ts", use: browserUse },
-    ...["plan-changes", "stock-import", "stock-import-erp", "subscription", "mfa", "email-otp"].map(name => ({
+    ...["plan-changes", "stock-import", "stock-import-erp", "subscription", "mfa", "email-otp", "inventory-count"].map(name => ({
       name, testDir: "./tests/local", testMatch: name + ".spec.ts", timeout: 120_000,
-      use: { ...browserUse, baseURL: "http://127.0.0.1:3102", ...(["mfa", "email-otp"].includes(name) ? { trace: "off" as const, screenshot: "off" as const, video: "off" as const } : {}) },
+      use: { ...browserUse, baseURL: "http://127.0.0.1:3102", ...(["mfa", "email-otp", "inventory-count"].includes(name) ? { trace: "off" as const, screenshot: "off" as const, video: "off" as const } : {}) },
     })),
   ].filter(project => listing || project.name === suite),
   webServer: listing ? [] : local ? [{
