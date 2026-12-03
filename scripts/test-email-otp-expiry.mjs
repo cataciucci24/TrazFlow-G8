@@ -43,7 +43,7 @@ try {
       const list = await (await fetch(`http://127.0.0.1:55424/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`)).json();
       if (list.messages?.length) {
         const message = await (await fetch(`http://127.0.0.1:55424/api/v1/message/${list.messages[0].ID}`)).json();
-        code = (message.HTML ?? message.Text ?? "").match(/<strong>(\d{6})<\/strong>/)?.[1];
+        code = (message.HTML ?? message.Text ?? "").match(/>\s*(\d{6})\s*</)?.[1];
       }
       if (!code) await new Promise(resolve => setTimeout(resolve, 200));
     }

@@ -31,7 +31,7 @@ async function readCode(email: string, previousIds: string[] = []) {
     const message = list.messages?.find(item => !previousIds.includes(item.ID));
     if (message) {
       const detail = await (await fetch(`http://127.0.0.1:54324/api/v1/message/${message.ID}`)).json() as { HTML?: string; Text?: string };
-      const match = (detail.HTML ?? detail.Text ?? "").match(/<strong>(\d{6})<\/strong>/);
+      const match = (detail.HTML ?? detail.Text ?? "").match(/>\s*(\d{6})\s*</);
       if (match) return { id: message.ID, code: match[1] };
     }
     await wait(300);
