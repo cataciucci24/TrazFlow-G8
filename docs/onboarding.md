@@ -1,7 +1,7 @@
 # Onboarding de una empresa y sus operadores (TRZ-73)
 
 Guía del comportamiento implementado. Incluye el alta de empresa desde la app
-(TRZ-112, parte 2). Revisar al integrar el reenvío de TRZ-74 y la recuperación de TRZ-31.
+(TRZ-112, parte 2). Revisar al integrar la recuperación de TRZ-31.
 
 Aplicación pública: [TrazFlow](https://traz-flow-g8.vercel.app). Las cuentas del
 seed y sus contraseñas públicas son exclusivamente locales. El despliegue requiere
@@ -76,8 +76,14 @@ crea el perfil operativo; la base valida permisos y empresa. Una solicitud ya
 resuelta no se vuelve a aprobar mediante este flujo.
 
 El solicitante vuelve a entrar o actualiza la página: con perfil activo accede
-al dashboard; si fue rechazado, ve ese estado en `/access-status`. El reenvío
-de solicitudes rechazadas depende de TRZ-74; no está implementado aquí.
+al dashboard; si fue rechazado, ve ese estado en `/access-status`. Desde ahí
+puede pulsar **Enviar nueva solicitud** y elegir otra vez empresa y rol (TRZ-74):
+
+- Son 3 solicitudes en total por cuenta, sumando todas las empresas. Después del
+  tercer rechazo, el botón desaparece.
+- La solicitud vuelve a quedar pendiente, con fecha nueva. Solo se reenvía una
+  solicitud rechazada, mediante la RPC `resubmit_access_request`.
+- Cada rechazo queda en `access_request_rejections`: quién, cuándo y qué se pidió.
 
 ## 4. Asignar trabajo y administrar acceso
 

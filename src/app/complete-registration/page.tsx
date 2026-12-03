@@ -5,10 +5,11 @@ import { BrandLogo } from "@/components/brand-mark";
 import { LogoutButton } from "@/components/logout-button";
 import { RegistrationFields } from "@/components/registration-fields";
 import { NewCompanyFields } from "@/components/new-company-fields";
-import { getAccessRequest } from "@/lib/access-requests/queries";
+import { getAccessRequest, getResubmissionsLeft } from "@/lib/access-requests/queries";
 import type { AccessRequest } from "@/lib/access-requests/types";
+import { resubmitErrorMessages } from "@/lib/access-requests/resubmission";
 import { getUserProfile, requireUser } from "@/lib/auth/session";
-import { completeRegistration, createCompanyRegistration } from "@/lib/registration/actions";
+import { completeRegistration, createCompanyRegistration, resubmitAccessRequest } from "@/lib/registration/actions";
 import { companyErrorMessages, isCompanyError, isRegistrationMode, type RegistrationMode, type SignupPlan } from "@/lib/registration/company";
 import { isRequestedRole, type RegistrationCompany } from "@/lib/registration/options";
 import { getRegistrationCompanies } from "@/lib/registration/queries";
@@ -30,20 +31,26 @@ export default async function CompleteRegistrationPage({ searchParams }: {
 
   let request: AccessRequest | null = null;
   let failed = false;
+  let resubmissions = 0;
   try {
     request = await getAccessRequest(user.id);
+    if (params.mode === "resubmit" && request?.status === "rejected") resubmissions = await getResubmissionsLeft(user.id);
   } catch (cause) {
     console.error("Error cargando la finalización del registro", cause);
     failed = true;
   }
+
+  // TRZ-74: solo desde una solicitud rechazada y dentro del límite (la RPC también lo verifica).
+  const resubmit = !failed && params.mode === "resubmit" && request?.status === "rejected";
+  if (resubmit && resubmissions === 0) redirect("/access-status");
 
   // TRZ-112: con la solicitud rechazada se puede dar de alta la empresa propia; con una pendiente o
   // aprobada, no (la RPC también lo rechaza).
   const canCreateCompany = !failed && (request === null || request.status === "rejected");
   const preferred: RegistrationMode = isRegistrationMode(params.mode) ? params.mode
     : user.user_metadata.registration_mode === "new" ? "new" : "join";
-  const mode: RegistrationMode = canCreateCompany && preferred === "new" ? "new" : "join";
-  const existing = request !== null && mode === "join";
+  const mode: RegistrationMode = canCreateCompany && !resubmit && preferred === "new" ? "new" : "join";
+  const existing = request !== null && mode === "join" && !resubmit;
   if (existing && name) redirect("/dashboard");
 
   let companies: RegistrationCompany[] = [];
@@ -71,7 +78,7 @@ export default async function CompleteRegistrationPage({ searchParams }: {
       <div className="w-full max-w-md space-y-8">
         <div className="text-center">
           <div className="mb-5 flex justify-center"><BrandLogo /></div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-950">{mode === "new" ? "Dá de alta tu empresa" : "Completá tu solicitud"}</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-slate-950">{mode === "new" ? "Dá de alta tu empresa" : resubmit ? "Enviá una nueva solicitud" : "Completá tu solicitud"}</h1>
           <p className="mt-2 text-sm text-stone-500">{mode === "new"
             ? "Revisá los datos de la empresa y elegí un plan. Vas a quedar como responsable logístico."
             : "Revisá la empresa y el rol que querés solicitar."}</p>
@@ -95,19 +102,22 @@ export default async function CompleteRegistrationPage({ searchParams }: {
                 <button type="submit" className="button-primary w-full" disabled={plans.length === 0}>Dar de alta la empresa</button>
               </form>
             ) : (
-              <form action={completeRegistration} className="space-y-6">
+              <form action={resubmit ? resubmitAccessRequest : completeRegistration} className="space-y-6">
+                {resubmit && <p className="text-sm text-stone-600">Tu solicitud anterior fue rechazada. Elegí otra vez la empresa y el rol.</p>}
                 {existing && <p className="text-sm text-stone-600">Tu solicitud ya existe. Completá únicamente tu nombre para que puedan aprobarla.</p>}
                 <div>
                   <label htmlFor="name" className="block text-sm font-semibold text-stone-600">Nombre completo</label>
                   <input id="name" name="name" autoComplete="name" required maxLength={NAME_MAX_LENGTH}
                     defaultValue={name ?? ""} className="form-control mt-1" />
                 </div>
-                {params.error && <p role="alert" className="feedback feedback-danger">{params.error === "invalid-selection"
+                {params.error && <p role="alert" className="feedback feedback-danger">{resubmit
+                  ? resubmitErrorMessages[params.error === "invalid-selection" ? "invalid-selection" : "resubmit-failed"]
+                  : params.error === "invalid-selection"
                   ? "Ingresá un nombre válido y, si corresponde, una empresa y un rol disponibles."
                   : "No pudimos completar el envío de la solicitud. Tu cuenta sigue creada; podés volver a intentar."}</p>}
                 {!existing && <RegistrationFields companies={companies} companyId={companyId} role={role} />}
                 {!existing && companies.length === 0 && <p className="feedback feedback-warning">No hay empresas disponibles para solicitar acceso.</p>}
-                <button type="submit" className="button-primary w-full" disabled={!existing && companies.length === 0}>{existing ? "Guardar nombre y continuar" : "Enviar solicitud"}</button>
+                <button type="submit" className="button-primary w-full" disabled={!existing && companies.length === 0}>{existing ? "Guardar nombre y continuar" : resubmit ? "Enviar nueva solicitud" : "Enviar solicitud"}</button>
               </form>
             )}
           {canCreateCompany && (mode === "new"
@@ -116,7 +126,8 @@ export default async function CompleteRegistrationPage({ searchParams }: {
             : <p className="text-sm text-stone-600">¿Tu empresa todavía no usa TrazFlow?{" "}
               <Link href="/complete-registration?mode=new" className="font-semibold text-slate-950 underline underline-offset-2">Dar de alta mi empresa</Link></p>)}
           <div className="flex flex-wrap gap-3">
-            {failed && <a href="/complete-registration" className="button-secondary">Reintentar</a>}
+            {resubmit && <Link href="/access-status" className="button-secondary">Volver</Link>}
+            {failed && <a href={params.mode === "resubmit" ? "/complete-registration?mode=resubmit" : "/complete-registration"} className="button-secondary">Reintentar</a>}
             <LogoutButton />
           </div>
         </section>

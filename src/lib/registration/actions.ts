@@ -10,6 +10,7 @@ import { normalizeName } from "./name";
 import { companyErrorFromRpc, normalizeCompanyName, type CompanyError } from "./company";
 import { normalizeCuit } from "./cuit";
 import { getSignupPlans } from "./signup-plans";
+import { resubmitDestination } from "@/lib/access-requests/resubmission";
 
 /**
  * TRZ-112: alta de empresa. Todavía no hay perfil, así que no puede empezar con requireUserProfile():
@@ -106,4 +107,38 @@ export async function completeRegistration(formData: FormData) {
   }
   revalidatePath("/", "layout");
   redirect(destination);
+}
+
+/**
+ * TRZ-74: reenvía una solicitud rechazada con otra empresa o rol. La RPC decide si se puede
+ * (rechazada, sin perfil y dentro del límite); acá solo se valida lo ingresado.
+ */
+export async function resubmitAccessRequest(formData: FormData) {
+  const user = await requireUser();
+  if (await getUserProfile()) redirect("/dashboard");
+
+  let result: ReturnType<typeof resubmitDestination>;
+  try {
+    const name = normalizeName(formData.get("name"));
+    const companyId = String(formData.get("companyId") ?? "");
+    const role = String(formData.get("role") ?? "");
+    const companies = await getRegistrationCompanies();
+    if (!name || !isRequestedRole(role) || !companies.some((company) => company.id === companyId)) {
+      result = "invalid-selection";
+    } else {
+      const supabase = await createClient();
+      const { error: nameError } = await supabase.auth.updateUser({ data: { name } });
+      if (nameError) throw new Error("No se pudo guardar el nombre.", { cause: nameError });
+      const { error } = await supabase.rpc("resubmit_access_request", {
+        p_company_id: companyId, p_requested_role: role,
+      });
+      if (error) console.error("Error reenviando la solicitud", { code: error.code, user: user.id });
+      result = error ? resubmitDestination(error.code ?? "") : "status";
+    }
+  } catch (cause) {
+    console.error("Error al reenviar la solicitud", cause);
+    result = "resubmit-failed";
+  }
+  revalidatePath("/", "layout");
+  redirect(result === "status" ? "/access-status" : `/complete-registration?mode=resubmit&error=${result}`);
 }

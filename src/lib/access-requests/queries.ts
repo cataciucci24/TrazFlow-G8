@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import type { AccessRequest } from "./types";
+import { resubmissionsLeft } from "./resubmission";
 
 /** El ID proviene del usuario validado en servidor; RLS limita la lectura al dueño. */
 export async function getAccessRequest(userId: string): Promise<AccessRequest | null> {
@@ -43,4 +44,13 @@ export async function getRequestedCompanyName(companyId: string): Promise<string
   const company = companies?.find((item) => item.id === companyId);
   if (!company) throw new Error("No se encontró la empresa de la solicitud.");
   return company.name;
+}
+
+/** Cuántas solicitudes más puede enviar la cuenta después de un rechazo (TRZ-74). */
+export async function getResubmissionsLeft(userId: string): Promise<number> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("access_request_rejections").select("id").eq("user_id", userId);
+  if (error) throw new Error("No se pudieron consultar los rechazos.", { cause: error });
+  return resubmissionsLeft(data.length);
 }
