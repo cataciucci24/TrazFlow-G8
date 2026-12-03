@@ -53,7 +53,9 @@
     ".next/email-otp-local/types/**/*.ts",
     ".next/email-otp-local/dev/types/**/*.ts",
     ".next/inventory-count-local/types/**/*.ts",
-    ".next/inventory-count-local/dev/types/**/*.ts"
+    ".next/inventory-count-local/dev/types/**/*.ts",
+    ".next/password-recovery-local/types/**/*.ts",
+    ".next/password-recovery-local/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

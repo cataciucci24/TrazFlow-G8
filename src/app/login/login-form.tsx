@@ -3,6 +3,7 @@
 import { InlineAlert } from "@/components/ui/design-system";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/client";
@@ -99,6 +100,9 @@ export function LoginForm({ next }: { next?: string }) {
             className="form-control mt-1"
           />
         </div>
+        <p className="mt-2 text-right text-sm">
+          <Link href="/forgot-password" className="font-semibold underline underline-offset-2">¿Olvidaste tu contraseña?</Link>
+        </p>
       </div>
 
       {error && <InlineAlert variant="danger">{error}</InlineAlert>}
