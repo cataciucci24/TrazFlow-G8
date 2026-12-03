@@ -39,7 +39,7 @@ Si rechazan tu solicitud, podés enviar otra, hasta 3 en total. Más detalle en 
 
 - Ingreso con contraseña o con un [código de 6 dígitos por correo](docs/trz29-ingreso-codigo-correo.md).
 - [Recuperación de contraseña](docs/trz31-recuperar-contrasena.md) con un código por correo. Al terminar, se cierran todas las sesiones.
-- Verificación en dos pasos (2FA) opcional, con una aplicación autenticadora. Se activa en **Seguridad personal**.
+- [Verificación en dos pasos](docs/trz30-inventario-seguridad.md) (2FA) opcional, con una aplicación autenticadora. Se activa en **Seguridad personal**.
 - Aprobación, rechazo, revocación y restauración de accesos.
 - Cada empresa ve únicamente sus datos.
 
@@ -48,7 +48,7 @@ Si rechazan tu solicitud, podés enviar otra, hasta 3 en total. Más detalle en 
 - [Pallets mixtos](docs/persona3-pallets.md): varios productos y lotes bajo un solo QR, con cantidades por ítem y unidad.
 - Etiquetas QR para imprimir de a una o por lote, en hojas A4.
 - [Ficha del pallet al escanear](docs/pallet-scan-details.md): contenido, ubicación y última acción.
-- Historial por pallet o por lote en una línea de tiempo, con descarga en Excel e impresión en PDF.
+- [Historial](docs/trazabilidad-y-alertas.md) por pallet o por lote en una línea de tiempo, con descarga en Excel e impresión en PDF.
 - Reingreso de un pallet entregado, con motivo obligatorio y sin borrar su historial.
 
 ### Depósitos, stock e inventario
@@ -57,7 +57,7 @@ Si rechazan tu solicitud, podés enviar otra, hasta 3 en total. Más detalle en 
 - [Ubicaciones con QR](docs/trz96-ubicaciones.md), generación masiva, capacidad y sugerencia de dónde guardar un pallet.
 - [Inventario con escáner](docs/trz15-conteo-inventario.md): cada lectura se guarda, el conteo se puede retomar y al cerrarlo quedan las diferencias.
 - [Importación de stock](docs/stock-import.md) desde Excel o CSV, con revisión antes de confirmar.
-- Alertas de stock y vencimientos.
+- [Alertas](docs/trazabilidad-y-alertas.md) de stock y vencimientos.
 - Detección de mercadería inmovilizada y sugerencias para redistribuirla.
 
 ### Despachos y entregas
@@ -65,9 +65,9 @@ Si rechazan tu solicitud, podés enviar otra, hasta 3 en total. Más detalle en 
 - Órdenes manuales o traídas del ERP, con filtros por estado y distribuidora.
 - Validación de cada pallet con QR. Si el contenido no coincide, no se puede confirmar el despacho.
 - Asignación de un chofer a cada orden.
-- Planificación de viajes: avisa si los pallets no entran en el vehículo y sugiere qué dejar para otro viaje.
+- [Planificación de viajes](docs/entregas-y-viajes.md#planificación-de-viajes): avisa si los pallets no entran en el vehículo y sugiere qué dejar para otro viaje.
 - [Remito digital](docs/remitos.md) imprimible, que conserva el contenido del despacho y separa los totales por unidad.
-- Registro de entregas y diferencias por ítem, y foto o PDF del remito firmado.
+- [Registro de entregas](docs/entregas-y-viajes.md) y diferencias por ítem, y foto o PDF del remito firmado.
 - [Próximos pedidos](docs/next-order-forecast.md): fechas estimadas según el historial de cada cliente.
 
 ### Plan de la empresa
@@ -82,7 +82,6 @@ Cada empresa conecta su ERP desde **Integración ERP → Configuración**. Las c
 | --- | --- |
 | **ERPNext** | Traer datos y órdenes, e informar lo que pasa con los pallets. |
 | **Odoo** | Solo traer depósitos, productos, lotes y stock. |
-| **ERP simulado** | Probar la integración. No está disponible en producción. |
 
 Con un ERP conectado:
 
@@ -93,11 +92,11 @@ Con un ERP conectado:
 
 **El stock del ERP no es un pallet físico.** Sincronizar no crea pallets: se arman en TrazFlow a partir del stock disponible. Los pallets importados antes de esta separación conservan su historial.
 
-Más detalle: [ERP por empresa](docs/erp-por-empresa.md), [sincronización](docs/erp-sync.md), [panel](docs/erp-integration-panel.md) y [contrato](docs/erp-contract.md).
+Más detalle: [ERP por empresa](docs/erp-por-empresa.md).
 
 ## Qué todavía no hace
 
-- **Odoo:** no trae órdenes ni recibe despachos o entregas. [Ver límites](docs/odoo-deploy.md).
+- **Odoo:** no trae órdenes ni recibe despachos o entregas.
 - **Despachos parciales en órdenes del ERP:** no se puede despachar menos de lo pedido.
 - **Transferencias:** no se puede pasar un pallet de un depósito a otro.
 - **Reingresos parciales:** el pallet vuelve completo.
@@ -121,118 +120,13 @@ flowchart LR
   Users[Logística, depósito y choferes] --> App[Aplicación Next.js]
   App --> DB[Supabase: Auth, PostgreSQL, RLS y Storage]
   App --> Contract[Interfaz ErpClient]
-  Contract --> Mock[ERP simulado en memoria]
   Contract --> ERP[Adaptador ERPNext]
   Contract --> Odoo[Adaptador Odoo: solo lectura]
   DB --> Outbox[Outbox y cron]
   Outbox --> Contract
 ```
 
-La app habla con todos los ERP a través de `ErpClient`, en [`src/lib/erp`](src/lib/erp). Los envíos pendientes se guardan en una cola (outbox) y se procesan con reintentos. Más detalle: [arquitectura](docs/arquitectura.md), [componentes del ERP](docs/arquitectura-erp-componentes.md) y [decisiones](docs/decisiones/README.md).
-
-## Desarrollo local
-
-Necesitás Docker y Node 24 ([`.nvmrc`](.nvmrc)). La versión mínima de Node es 22.12.
-
-**Usá siempre el Supabase local.** El ERP simulado escribe datos: no definas `ERP_PROVIDER` si la app apunta a la nube.
-
-1. Instalá las dependencias e iniciá Supabase:
-
-   ```bash
-   npm ci
-   npx supabase start
-   ```
-
-2. Creá la base con las migraciones y los datos de prueba. **Este comando borra los datos locales que ya tengas:**
-
-   ```bash
-   npx supabase db reset
-   ```
-
-3. Creá `.env.development.local` con los valores de `npx supabase status`. Git lo ignora y tiene prioridad sobre `.env.local`:
-
-   ```bash
-   NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
-   NEXT_PUBLIC_SUPABASE_ANON_KEY=<ANON_KEY o PUBLISHABLE_KEY>
-   SUPABASE_SERVICE_ROLE_KEY=<SERVICE_ROLE_KEY o SECRET_KEY>
-   ERP_ENV_COMPANY_ID=5eed0000-0000-0000-0000-000000000001
-   ERP_PROVIDER=mock
-   ```
-
-4. Iniciá la app y abrí http://localhost:3000. Reiniciala cada vez que cambies un archivo `.env*`:
-
-   ```bash
-   npm run dev
-   ```
-
-5. Entrá con un usuario de prueba. Para traer productos, lotes y órdenes simuladas, abrí **Pallets** u **Órdenes de despacho** como logística y tocá **Sincronizar con ERP**. Después armá los pallets.
-
-### Variables de entorno
-
-La lista completa está en [`.env.example`](.env.example).
-
-| Variable | Para qué sirve |
-| --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | Dirección de Supabase. |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Clave pública de Supabase. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Clave privada para leer las credenciales de cada ERP y ejecutar tareas programadas. |
-| `CRON_SECRET` | Protege las tareas programadas. Debe tener al menos 16 caracteres. |
-| `ERP_ENV_COMPANY_ID` | Empresa que usa las variables `ERP_*` mientras no guarde su ERP en el panel. |
-| `ERP_PROVIDER` | `mock`, `erpnext` u `odoo`. Vacía: sin ERP por variables. |
-| `ERP_BASE_URL`, `ERP_API_KEY` | Conexión con ERPNext u Odoo. |
-| `ERP_API_SECRET` | Solo ERPNext. |
-| `ERP_ODOO_DB`, `ERP_ODOO_USER` | Solo Odoo. |
-| `ERP_ITEM_GROUP` | Solo ERPNext: grupo de los productos creados al importar stock. |
-| `ERP_MOCK_SCENARIO` | Solo mock: `ok`, `timeout`, `unauthorized`, `validation` o `server_error`. |
-| `ERP_MOCK_DISPATCH_STATUS` | Solo mock: `confirmed` o `draft`. |
-| `ERP_TIMEOUT_MS` | Espera máxima del ERP. Valor inicial: 10000 ms. |
-| `ERP_SYNC_STALE_AFTER_HOURS` | Horas hasta marcar la sincronización como desactualizada. Valor inicial: 24. |
-
-Solo las dos variables `NEXT_PUBLIC_` llegan al navegador. Nunca agregues ese prefijo a una clave privada.
-
-### Usuarios de prueba
-
-**Solo funcionan en local.** La contraseña de todos es `test1234`.
-
-| Email | Rol | Empresa |
-| --- | --- | --- |
-| `logistica@trazflow.test` | Responsable logístico | TrazFlow Demo |
-| `deposito@trazflow.test` | Operador de depósito | TrazFlow Demo |
-| `chofer@trazflow.test` | Chofer | TrazFlow Demo |
-| `logistica.trz115@trazflow.test` | Responsable logístico | Demo distribuciones TRZ-115 |
-| `deposito.trz115@trazflow.test` | Operador de depósito | Demo distribuciones TRZ-115 |
-
-La segunda empresa trae depósitos, ubicaciones y pallets de ejemplo. Los datos salen de [`supabase/seeds`](supabase/seeds); no los cargues en la nube.
-
-### Problemas comunes
-
-| Problema | Solución |
-| --- | --- |
-| "Tu empresa todavía no tiene un ERP" | Configuralo en **Integración ERP → Configuración**. En local también podés definir `ERP_ENV_COMPANY_ID` y `ERP_PROVIDER`, y reiniciar la app. |
-| "El servidor no tiene acceso a la configuración del ERP de las empresas" | Completá `SUPABASE_SERVICE_ROLE_KEY`. Una línea vacía en `.env.development.local` tapa el valor de `.env.local`. |
-| "No pudimos cargar esta pantalla" | Puede faltar una migración. Ejecutá `npx supabase migration up --local --include-all`. |
-| Tu cuenta no funciona en local | Las cuentas de la nube no existen en la base local. Usá un usuario de prueba. |
-| No llega un correo en local | Abrí Mailpit en http://127.0.0.1:54324. |
-
-Si venís de una versión con usuarios `distributor_operator`, seguí la [transición a choferes](docs/transicion-choferes.md) antes de migrar.
-
-## Pruebas
-
-| Comando | Qué comprueba |
-| --- | --- |
-| `npm test` | Pruebas unitarias y de contrato. |
-| `npm run test:coverage` | Cobertura, en `coverage/index.html`. |
-| `npm run typecheck` | Tipos de rutas y TypeScript. |
-| `npm run lint` | Estilo y errores comunes. |
-| `npm run check:migrations` | Nombres y versiones de las migraciones. |
-| `npm run test:sql` | Base de datos. Requiere Supabase local iniciado y migrado. |
-| `npm run test:e2e` | Flujos en el navegador, con datos simulados. |
-| `npm run test:e2e:pallets` | [Pallets mixtos y reingresos](docs/testing-pallets-mixtos.md), con datos simulados. |
-| `npm run test:all` | Unitarias, navegador y pallets. |
-
-Antes de las pruebas de navegador, ejecutá `npx playwright install chromium`. Para el resto de las suites, mirá la [guía de pruebas](docs/testing-demo.md).
-
-El CI revisa migraciones, estilo, tipos, pruebas unitarias y build en cada push o PR a `develop` y `main`.
+La app habla con todos los ERP a través de `ErpClient`, en [`src/lib/erp`](src/lib/erp). Los envíos pendientes se guardan en una cola (outbox) y se procesan con reintentos.
 
 ## Equipo
 
@@ -248,6 +142,7 @@ El CI revisa migraciones, estilo, tipos, pruebas unitarias y build en cada push 
 
 ## Documentación
 
-- **Uso:** [registro y accesos](docs/onboarding.md), [roles](docs/modelo-de-roles.md), [pallets y reingresos](docs/persona3-pallets.md), [remitos](docs/remitos.md), [inventario](docs/trz15-conteo-inventario.md) y [planes](docs/company-plans.md).
-- **ERP:** [configuración por empresa](docs/erp-por-empresa.md), [contrato](docs/erp-contract.md), [pallets mixtos en el contrato](docs/erp-contract-mixtos.md), [ERPNext](docs/erpnext-deploy.md) y [Odoo](docs/odoo-deploy.md).
-- **Desarrollo:** [arquitectura](docs/arquitectura.md), [decisiones](docs/decisiones/README.md), [seguridad y 2FA](docs/trz30-inventario-seguridad.md), [diseño responsive](docs/responsive-design.md) y [pruebas](docs/testing-demo.md).
+- **Empezar:** [registro y accesos](docs/onboarding.md) y [roles](docs/modelo-de-roles.md).
+- **Usar TrazFlow:** [pallets](docs/persona3-pallets.md), [ubicaciones](docs/trz96-ubicaciones.md), [inventario](docs/trz15-conteo-inventario.md), [importar stock](docs/stock-import.md), [trazabilidad y alertas](docs/trazabilidad-y-alertas.md), [entregas y viajes](docs/entregas-y-viajes.md) y [remitos](docs/remitos.md).
+- **Empresa:** [planes](docs/company-plans.md) y [ERP](docs/erp-por-empresa.md).
+- **Desarrollo:** [índice de documentación](docs/README.md).

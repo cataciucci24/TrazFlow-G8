@@ -4,9 +4,7 @@ Guía del comportamiento implementado. Incluye el alta de empresa desde la app
 (TRZ-112, parte 2). Para recuperar la contraseña (TRZ-31), ver
 [Recuperar contraseña](trz31-recuperar-contrasena.md).
 
-Aplicación pública: [TrazFlow](https://traz-flow-g8.vercel.app). Las cuentas del
-seed y sus contraseñas públicas son exclusivamente locales. El despliegue requiere
-una cuenta real aprobada por el responsable de su empresa.
+Aplicación: [TrazFlow](https://traz-flow-g8.vercel.app).
 
 ## 1. Dar de alta la empresa (TRZ-112)
 
@@ -35,9 +33,9 @@ empresa, el perfil `logistics_manager`, el plan elegido y el depósito **DEP-01
   invita a pedirle acceso a su responsable logístico.
 - **Sin ERP:** la empresa arranca en modo manual. Logística conecta su ERP en
   **Integración ERP → Configuración** cuando quiera ([ERP por empresa](erp-por-empresa.md)).
-- **Depósito:** `DEP-01` es transitorio hasta que exista el alta y edición de
-  depósitos (TRZ-116). Sin él, una empresa sin ERP no podría ubicar pallets. Si
-  conecta un ERP, la sincronización trae sus depósitos y `DEP-01` sigue estando.
+- **Depósito:** la empresa empieza con `DEP-01`. Logística puede administrar depósitos desde
+  **Ubicaciones → Administrar depósitos**. Si conecta un ERP, la sincronización trae
+  los suyos y `DEP-01` sigue estando.
 
 Después, logística suma a su equipo (sección 2) y aprueba las solicitudes (sección 3).
 
@@ -50,8 +48,7 @@ de baja una empresa se hace desde la base (Supabase Studio o SQL).
 se muestra sin sesión, así que cualquiera ve los nombres de los clientes. Se
 mantuvo para US27. Una mejora posible es sumarse a una empresa ingresando su CUIT.
 
-Para desarrollo, seguir el [README](../README.md): el seed local crea
-**TrazFlow Demo** y un usuario por rol. No ejecutar ese seed en la base compartida.
+Para trabajar en el proyecto, ver [desarrollo local](desarrollo.md).
 
 ## 2. Registrar al operador
 
@@ -100,9 +97,7 @@ Logística registra el reingreso con QR y motivo; no se modifica la entrega ante
 
 El destinatario o distribuidora es un dato comercial de la orden y no tiene
 cuenta. **No existe la vinculación operador-distribuidor** del modelo anterior:
-el rol `distributor_operator` y sus RPC se retiraron. No reproducir ese paso del
-ticket histórico. Consultar [modelo de roles](modelo-de-roles.md) y
-[transición de usuarios históricos](transicion-choferes.md).
+ese rol ya no existe. Ver [modelo de roles](modelo-de-roles.md).
 
 ## Comprobación final
 

@@ -22,7 +22,7 @@
 - **Identificadores externos estables.** Todo se cruza por `externalId` (id del ERP), nunca por nombre visible.
 - **Una sola puerta.** El resto de la app usa la interfaz `ErpClient` que devuelve `getErpClient(companyId)`. No
   conoce URLs, doctypes ni detalles del mock.
-- **Solo servidor.** Las credenciales viven en variables de entorno del servidor; los módulos con entorno o red
+- **Solo servidor.** Las credenciales de cada empresa se guardan cifradas en Supabase Vault (las variables `ERP_*` son una alternativa de transición); los módulos con entorno o red
   importan `server-only`, así que importarlos desde un componente cliente rompe el build.
 - **Adapter intercambiable.** Mock, ERPNext y Odoo implementan `ErpClient`. Odoo por ahora solo admite lectura.
   Pantallas y lógica de negocio consumen el contrato; los métodos no soportados fallan explícitamente.
@@ -65,7 +65,7 @@ Uso desde una Server Action o un Route Handler:
 ```ts
 import { getErpClient, isErpError } from "@/lib/erp";
 
-const erp = getErpClient(companyId); // companyId hoy se ignora; queda para configuración por empresa
+const erp = await getErpClient(companyId); // usa el ERP configurado por esa empresa
 const data = await erp.pullMasterData();
 ```
 

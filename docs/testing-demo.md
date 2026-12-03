@@ -26,7 +26,7 @@ completa al TSX original. SQL y E2E no se suman a estos porcentajes.
 layouts se generan antes de comprobar TypeScript. `*.tsbuildinfo` ya está ignorado
 y no forma parte del repositorio.
 
-## Navegador: una configuración, ocho proyectos
+## Navegador
 
 Todas las suites usan `playwright.config.ts`. En sus servidores de desarrollo,
 `NEXT_TEST_DIST_DIR` desactiva `serverComponentsHmrCache`: los fixtures y la base
@@ -34,7 +34,7 @@ cambian entre pasos y una recarga HMR no debe reutilizar respuestas viejas. La
 configuración de producción conserva su comportamiento. Se ejecuta una suite por invocación,
 porque las APIs de fixtures de `e2e` y `forecast` usan el mismo puerto y los modos
 de importación requieren entornos distintos. Sin `--project` se elige `e2e`.
-`npx playwright test --list` enumera los ocho proyectos sin iniciar servicios.
+`npx playwright test --list` enumera los proyectos sin iniciar servicios.
 
 | Comando | Alcance |
 | --- | --- |
@@ -46,6 +46,10 @@ de importación requieren entornos distintos. Sin `--project` se elige `e2e`.
 | `npm run test:e2e:stock-import` | Importación directa sin ERP contra Supabase local |
 | `npm run test:e2e:stock-import-erp` | Importación con mock ERP contra Supabase local |
 | `npm run test:e2e:subscription` | Suscripciones contra Supabase local |
+| `npx playwright test --project=mfa` | Verificación en dos pasos contra Supabase local |
+| `npx playwright test --project=email-otp` | Ingreso con código contra Supabase local |
+| `npx playwright test --project=password-recovery` | Recuperación de contraseña contra Supabase local |
+| `npx playwright test --project=inventory-count` | Inventario contra Supabase local |
 | `npm run test:all` | Unitarios, proyecto `e2e` y proyecto `pallets-manual` |
 
 También se admite `npx playwright test --project=<nombre>`.
@@ -68,14 +72,9 @@ instalación reproducible, lint, tipos, todos los unitarios y build. Solo usa
 variables falsas de Supabase. El check se llama `CI`.
 
 Antes de lint también corre `npm run check:migrations`: versiones SQL duplicadas
-o nombres sin versión hacen fallar CI antes de intentar desplegar. Se verificó
-con dos archivos de prueba que compartían `20261122100000`.
+o nombres sin versión hacen fallar CI antes de intentar desplegar.
 
-Cata activó el ruleset que exige PR y el check CI en main/develop, verificado por
-API. Crear el workflow no configura por sí solo esa protección. La ejecución
-[45105103269](https://github.com/cataciucci24/TrazFlow-G8/actions/runs/45105103269)
-del commit `96e0b5a` terminó correctamente en aproximadamente un minuto. La
-ejecución del PR final debe consultarse para verificar su propio commit.
+`main` y `develop` exigen un PR y que pase el CI.
 
 Los E2E quedan fuera del check obligatorio: las suites locales necesitan Docker,
 migraciones y datos de prueba; las de fixtures verifican otra capa. Se ejecutan
@@ -101,9 +100,9 @@ solo sobre una base local o descartable. El seed local vive en
 `supabase/seeds/001_demo.sql`; `supabase/config.toml` carga `./seeds/*.sql` en orden.
 Nunca ejecutar los seeds de demo contra la nube.
 
-`npm run test:sql` ejecuta las 35 suites locales reproducibles contra el contenedor
+`npm run test:sql` ejecuta las suites locales contra el contenedor
 Supabase identificado por `project_id` en config.toml. No acepta conexiones remotas.
-Excluye explícitamente el fixture y los cuatro archivos `*_cloud_state_checks.sql`:
+Excluye explícitamente el fixture y los archivos `*_cloud_state_checks.sql`:
 necesitan la réplica histórica y el orden de migraciones indicado en sus encabezados.
 Un test sin rollback se rechaza; cualquier fallo hace terminar el comando en rojo.
 

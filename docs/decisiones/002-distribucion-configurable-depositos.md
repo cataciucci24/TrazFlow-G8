@@ -1,6 +1,6 @@
 # Distribución configurable de depósitos
 
-Estado: **Propuesto** para revisión del equipo (TRZ-115).
+Estado: **implementada** (TRZ-115).
 
 ## Contexto
 
@@ -14,7 +14,7 @@ El modelo existente ya guarda ubicaciones físicas, identificadores, códigos,
 etiquetas QR y referencias de pallets e historial. La distribución configurable
 debe incorporarse conservando esos datos y los flujos de ubicación existentes.
 
-## Decisión propuesta
+## Decisión
 
 Usar una plantilla ordenada por depósito en `warehouses.layout`, almacenada como
 JSONB. Contiene entre uno y cuatro objetos, cada uno con un `label` de texto no
@@ -75,10 +75,8 @@ representa por sí mismo distancias ni relaciones espaciales complejas.
 ## Límites y fuera de alcance
 
 Una plantilla se aplica a todo el depósito: no admite distintas jerarquías por
-rama ni más de cuatro niveles. Tampoco modela mapas, capacidad, geometría ni
+rama ni más de cuatro niveles. Tampoco modela mapas, geometría ni
 transferencias entre depósitos. La sugerencia automática de ubicación de pallets
-corresponde a TRZ-67 y queda fuera de esta decisión.
+corresponde a TRZ-67, que se implementó después.
 
-La documentación de este diseño como propuesta no implica aprobación formal
-del equipo. Su implementación y pruebas locales se describen en
-[`trz96-ubicaciones.md`](../trz96-ubicaciones.md).
+El uso se describe en [ubicaciones](../trz96-ubicaciones.md).
