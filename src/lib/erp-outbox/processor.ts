@@ -4,6 +4,8 @@ import type { ErpClient } from "../erp/client.ts";
 import {
   ErpError,
   isErpError,
+  unsupportedOperation,
+  type ErpOptionalOperation,
   type DeliveryReceipt,
   type DeliveryReport,
   type DispatchReport,
@@ -235,7 +237,9 @@ export async function processErpOutbox(params: ProcessErpOutboxParams): Promise<
 
     if (!failure && client) {
       try {
-        result = await withTimeout(send(client, toOperation(event), db), timeoutMs);
+        const operation = toOperation(event);
+        assertSupported(client, operation);
+        result = await withTimeout(send(client, operation, db), timeoutMs);
         if (typeof result?.erpReference !== "string" || !result.erpReference.trim()) {
           throw new ErpError("invalid_response", "El ERP no devolvió la referencia del documento.");
         }
@@ -280,6 +284,10 @@ export async function processErpOutbox(params: ProcessErpOutboxParams): Promise<
     if (data === "pending") {
       summary.retrying += 1;
       logger.warn("retry_scheduled", { ...base, code, message, status: data, durationMs });
+    } else if (code === "unsupported") {
+      // TRZ-121: el ERP conectado no soporta la operación. Queda cerrado como "no aplica", sin reintentos.
+      summary.failed += 1;
+      logger.warn("not_applicable", { ...base, code, status: data, durationMs });
     } else {
       summary.failed += 1;
       logger.error("failed", { ...base, code, message, status: data, durationMs });
@@ -356,6 +364,22 @@ function toOperation(event: ClaimedEvent): OutboxOperation {
   const report = payload as unknown as DispatchReport;
   assertNoProblems("Reporte de despacho inválido", safeProblems(() => dispatchReportProblems(report)));
   return { kind: "dispatch", report };
+}
+
+/** Capacidad del contrato que necesita cada tipo de evento del outbox (TRZ-121). */
+const OPERATION_CAPABILITY: Record<OutboxOperation["kind"], ErpOptionalOperation> = {
+  dispatch: "dispatchReport",
+  delivery: "deliveryReport",
+  receipt: "deliveryAttachments",
+  stockEntry: "stockEntry",
+  stockImport: "stockImport",
+  palletScan: "palletScan",
+};
+
+/** Lo que el adaptador no soporta no se llama: falla con `unsupported` (no reintentable) y queda como "no aplica". */
+function assertSupported(client: ErpClient, operation: OutboxOperation): void {
+  const capability = OPERATION_CAPABILITY[operation.kind];
+  if (client.capabilities?.[capability] === false) throw unsupportedOperation(client.provider, capability);
 }
 
 function safeProblems(check: () => string[]): string[] {

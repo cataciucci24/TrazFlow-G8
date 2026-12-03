@@ -261,6 +261,37 @@ panel de integración.
 | `invalid_response` | — | No | La respuesta no respeta el contrato. | Requiere atención. |
 | `config` | — | No | Falta o es inválida la configuración. | Requiere atención. |
 | `not_ready` | — | Sí | Falta algo previo en el ERP (la entrega llegó antes que el remito del despacho). | Reintento con backoff. |
+| `unsupported` | — | No | El ERP conectado no soporta la operación (TRZ-121, ver §6.1). | No se llama al ERP: queda `failed` como «no aplica», sin reintentos. |
+
+### 6.1 Capacidades (TRZ-121)
+
+El núcleo obligatorio de todo adaptador es `healthcheck` + `pullMasterData`. El resto de las operaciones son
+opcionales y cada adaptador las declara en `ErpClient.capabilities` (`ErpCapabilities` en `types.ts`):
+
+| Capacidad | Operación | ERPNext | Mock | Odoo |
+|---|---|---|---|---|
+| `dispatchOrders` | `pullDispatchOrders` | ✓ | ✓ | — |
+| `dispatchReport` | `reportDispatch` | ✓ | ✓ | — |
+| `dispatchStatus` | `getDispatchStatus` | ✓ | ✓ | — |
+| `deliveryReport` | `reportDelivery` | ✓ | ✓ | — |
+| `deliveryAttachments` | `attachDeliveryReceipt` | ✓ | ✓ | — |
+| `palletScan` | `reportPalletScan` | ✓ | ✓ | — |
+| `stockEntry` | `reportStockEntry` | ✓ | ✓ | — |
+| `stockImport` | `reportStockImport` | ✓ | ✓ | — |
+| `batchPickingPolicy` | `getBatchPickingPolicy` | ✓ | ✓ | — |
+
+Qué hace la app con lo que no está soportado:
+
+- **Outbox:** no llama al ERP. El evento se cierra como `failed` con código `unsupported` («no aplica»), sin
+  reintentos, y queda registrado en el log como `not_applicable`.
+- **Sincronización:** trae solo los maestros. No pide órdenes ni consulta remitos, y no pisa la regla de salida de
+  lotes de la empresa. La corrida termina como `success`, no como parcial.
+- **Panel de integración:** la tarjeta Conexión resume cuántas operaciones soporta el ERP conectado, y el detalle
+  «Qué soporta» las lista.
+- **Adaptadores:** si igual se llama a una operación no soportada, falla con `ErpError("unsupported")`.
+
+Un adaptador sin `capabilities` declaradas se trata como completo, por compatibilidad. No hizo falta migración: el
+código de error es texto libre (`last_error_code`).
 
 ## 7. Mock (`ERP_PROVIDER=mock`)
 

@@ -88,6 +88,8 @@ export async function checkErpDispatchDocuments(params: CheckErpDispatchDocument
     errors.push({ external_id: null, message: errorMessage(error) });
     return { counters, errors };
   }
+  // TRZ-121: un ERP que no informa el estado de remitos no se consulta. No es una falla: no aplica.
+  if (client.capabilities?.dispatchStatus === false) return { counters, errors };
 
   for (const [index, event] of events.entries()) {
     let result: DispatchDocumentStatus;

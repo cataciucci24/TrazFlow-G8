@@ -388,7 +388,8 @@ export type ErpErrorCode =
   | "network" // no hubo respuesta HTTP
   | "unavailable" // 5xx
   | "invalid_response" // respuesta que no respeta el contrato
-  | "not_ready"; // falta algo previo en el ERP (p. ej. la entrega llega antes que el remito del despacho)
+  | "not_ready" // falta algo previo en el ERP (p. ej. la entrega llega antes que el remito del despacho)
+  | "unsupported"; // el ERP conectado no soporta la operación (TRZ-121): no aplica, no se reintenta
 
 const RETRYABLE_CODES: ReadonlySet<ErpErrorCode> = new Set(["rate_limited", "timeout", "network", "unavailable", "not_ready"]);
 
@@ -412,6 +413,61 @@ export class ErpError extends Error {
 
 export function isErpError(error: unknown): error is ErpError {
   return error instanceof ErpError;
+}
+
+/* ---------- Capacidades (TRZ-121) ---------- */
+
+/**
+ * Operaciones opcionales del contrato. El núcleo obligatorio de todo adaptador es `healthcheck` + `pullMasterData`;
+ * lo demás lo declara cada uno en `ErpClient.capabilities`, y la app no llama a lo que no está soportado.
+ */
+export const ERP_OPTIONAL_OPERATIONS = [
+  "dispatchOrders",
+  "dispatchReport",
+  "dispatchStatus",
+  "deliveryReport",
+  "deliveryAttachments",
+  "palletScan",
+  "stockEntry",
+  "stockImport",
+  "batchPickingPolicy",
+] as const;
+
+export type ErpOptionalOperation = (typeof ERP_OPTIONAL_OPERATIONS)[number];
+
+export type ErpCapabilities = Readonly<Record<ErpOptionalOperation, boolean>>;
+
+/** Para adaptadores que implementan el contrato completo (ERPNext, mock). */
+export const FULL_ERP_CAPABILITIES: ErpCapabilities = Object.freeze({
+  dispatchOrders: true,
+  dispatchReport: true,
+  dispatchStatus: true,
+  deliveryReport: true,
+  deliveryAttachments: true,
+  palletScan: true,
+  stockEntry: true,
+  stockImport: true,
+  batchPickingPolicy: true,
+});
+
+export const ERP_OPERATION_LABELS: Readonly<Record<ErpOptionalOperation, string>> = Object.freeze({
+  dispatchOrders: "Órdenes de despacho",
+  dispatchReport: "Informar despachos",
+  dispatchStatus: "Estado de remitos",
+  deliveryReport: "Informar entregas",
+  deliveryAttachments: "Adjuntar remitos firmados",
+  palletScan: "Documento de preparación (scan de pallets)",
+  stockEntry: "Altas y bajas de stock",
+  stockImport: "Importación de stock",
+  batchPickingPolicy: "Regla de salida de lotes",
+});
+
+/** Error para una operación que el adaptador no soporta: `unsupported`, no reintentable. */
+export function unsupportedOperation(provider: string, operation: ErpOptionalOperation): ErpError {
+  return new ErpError(
+    "unsupported",
+    `El ERP conectado (${provider}) no soporta esta operación: ${ERP_OPERATION_LABELS[operation].toLowerCase()}. No aplica.`,
+  );
 }
 
 /** Traduce un status HTTP al código del contrato. */

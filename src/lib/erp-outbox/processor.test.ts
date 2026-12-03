@@ -3,7 +3,7 @@ import { test } from "vitest";
 
 import type { ErpClient } from "../erp/client.ts";
 import { MockErpClient } from "../erp/mock-client.ts";
-import { ErpError, type DispatchReport } from "../erp/types.ts";
+import { ErpError, FULL_ERP_CAPABILITIES, type DispatchReport } from "../erp/types.ts";
 import {
   ErpOutboxClaimError,
   processErpOutbox,
@@ -125,6 +125,7 @@ function spyClient(inner: ErpClient = new MockErpClient()) {
   const received: DispatchReport[] = [];
   const client: ErpClient = {
     provider: inner.provider,
+    capabilities: inner.capabilities,
     healthcheck: () => inner.healthcheck(),
     pullMasterData: (options) => inner.pullMasterData(options),
     pullDispatchOrders: (options) => inner.pullDispatchOrders(options),
@@ -476,4 +477,39 @@ test("TRZ-112: una fila sin empresa no se procesa", async () => {
   };
   const summary = await processErpOutbox({ db, getClient: () => new MockErpClient(), logger: quiet });
   assert.equal(summary.claimed, 0);
+});
+
+test("TRZ-121: un ERP que no soporta el despacho no recibe la llamada y el evento queda como no aplica, sin reintentos", async () => {
+  const fake = fakeDb();
+  fake.add("ev-1", report());
+  let called = false;
+  const readOnly: ErpClient = Object.assign(new MockErpClient(), {
+    reportDispatch: async () => {
+      called = true;
+      throw new Error("no debería llamarse");
+    },
+    capabilities: { ...FULL_ERP_CAPABILITIES, dispatchReport: false },
+  });
+  const { logger, lines } = memoryLogger();
+
+  const summary = await processErpOutbox({ db: fake.db, getClient: () => readOnly, logger });
+
+  assert.equal(called, false);
+  assert.equal(summary.failed, 1);
+  assert.equal(summary.retrying, 0);
+  const event = fake.events.get("ev-1")!;
+  assert.equal(event.status, "failed");
+  assert.equal(event.last_error_code, "unsupported");
+  assert.match(event.last_error ?? "", /No aplica\./);
+  assert.ok(lines.some((line) => line.startsWith("not_applicable ")));
+  fake.makeDue("ev-1");
+  assert.equal((await processErpOutbox({ db: fake.db, getClient: () => readOnly, logger: quiet })).claimed, 0);
+});
+
+test("TRZ-121: con todas las capacidades (ERPNext, mock) el despacho sale igual que antes", async () => {
+  const fake = fakeDb();
+  fake.add("ev-1", report());
+  const summary = await processErpOutbox({ db: fake.db, getClient: () => new MockErpClient(), logger: quiet });
+  assert.equal(summary.sent, 1);
+  assert.equal(fake.events.get("ev-1")!.status, "sent");
 });

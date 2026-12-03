@@ -20,6 +20,7 @@ const ERROR_HELP: Record<string, string> = {
   conflict: "El ERP ya tiene un despacho con esta clave y otro contenido. Requiere revisión manual en el ERP.",
   invalid_response: "La respuesta del ERP no respeta el contrato. Avisá al equipo técnico.",
   config: "La integración está mal configurada en el servidor. Avisá al equipo técnico.",
+  unsupported: "El ERP conectado no soporta esta operación, así que no se le envía: no aplica y no se reintenta. Ver «Qué soporta» en el resumen.",
 };
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {

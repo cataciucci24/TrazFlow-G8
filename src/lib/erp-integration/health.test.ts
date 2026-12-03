@@ -3,14 +3,20 @@ import { test } from "vitest";
 
 import type { ErpClient } from "../erp/client.ts";
 import { MockErpClient } from "../erp/mock-client.ts";
-import { ErpError } from "../erp/types.ts";
+import { ErpError, FULL_ERP_CAPABILITIES } from "../erp/types.ts";
 import { checkErpHealth } from "./health.ts";
 
 const NOW = () => new Date("2026-10-19T12:00:00Z");
 
 test("conexión activa", async () => {
   const health = await checkErpHealth({ getClient: () => new MockErpClient({ now: NOW }), now: NOW });
-  assert.deepEqual(health, { status: "ok", provider: "mock", latencyMs: 0, checkedAt: "2026-10-19T12:00:00.000Z" });
+  assert.deepEqual(health, {
+    status: "ok",
+    provider: "mock",
+    latencyMs: 0,
+    checkedAt: "2026-10-19T12:00:00.000Z",
+    capabilities: FULL_ERP_CAPABILITIES,
+  });
 });
 
 test("credenciales inválidas", async () => {

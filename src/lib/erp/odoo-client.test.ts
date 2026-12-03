@@ -290,17 +290,23 @@ const UNSUPPORTED = [
 ] as const;
 
 for (const operation of UNSUPPORTED) {
-  test(`${operation} no está soportado en Odoo: ErpError config sin llamar a la red`, async () => {
+  test(`${operation} no está soportado en Odoo: ErpError unsupported sin llamar a la red`, async () => {
     const { client, calls } = odooWithData();
     await assert.rejects((client[operation] as () => Promise<unknown>)(), (error: ErpError) => {
       assert.ok(error instanceof ErpError);
-      assert.equal(error.code, "config");
-      assert.equal(error.message, "Odoo: operación no soportada todavía");
+      assert.equal(error.code, "unsupported");
+      assert.equal(error.retryable, false);
+      assert.match(error.message, /^El ERP conectado \(odoo\) no soporta esta operación: .+\. No aplica\.$/);
       return true;
     });
     assert.equal(calls.length, 0);
   });
 }
+
+test("TRZ-121: Odoo declara solo el núcleo obligatorio (ninguna operación opcional)", () => {
+  const { client } = odooWithData();
+  assert.ok(Object.values(client.capabilities).every((supported) => supported === false));
+});
 
 test("getBatchPickingPolicy responde fifo sin llamar a la red", async () => {
   const { client, calls } = odooWithData();

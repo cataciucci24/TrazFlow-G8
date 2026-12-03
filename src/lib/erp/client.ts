@@ -6,6 +6,7 @@ import type {
   DispatchDocumentStatus,
   DispatchReport,
   DispatchReportResult,
+  ErpCapabilities,
   ErpDispatchOrder,
   ErpHealth,
   ErpMasterData,
@@ -22,6 +23,12 @@ import type {
  */
 export interface ErpClient {
   readonly provider: ErpProvider;
+
+  /**
+   * Qué operaciones opcionales soporta este adaptador (TRZ-121). `healthcheck` y `pullMasterData` son obligatorias
+   * y no figuran acá. La app consulta esto antes de llamar: lo no soportado no se llama y queda como "no aplica".
+   */
+  readonly capabilities: ErpCapabilities;
 
   /** Verifica conectividad y credenciales. */
   healthcheck(): Promise<ErpHealth>;
