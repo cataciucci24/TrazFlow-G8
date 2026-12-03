@@ -1,7 +1,8 @@
 # Onboarding de una empresa y sus operadores (TRZ-73)
 
 Guía del comportamiento implementado. Incluye el alta de empresa desde la app
-(TRZ-112, parte 2). Revisar al integrar la recuperación de TRZ-31.
+(TRZ-112, parte 2). Para recuperar la contraseña (TRZ-31), ver
+[Recuperar contraseña](trz31-recuperar-contrasena.md).
 
 Aplicación pública: [TrazFlow](https://traz-flow-g8.vercel.app). Las cuentas del
 seed y sus contraseñas públicas son exclusivamente locales. El despliegue requiere

@@ -6,7 +6,8 @@ import { InlineAlert } from "@/components/ui/design-system";
 import { createClient } from "@/lib/supabase/client";
 import { readAuthState, safeDestination } from "@/lib/auth/mfa";
 
-export function VerifyForm({ destination }: { destination: string }) {
+/** Con `onVerified` avisa en lugar de navegar (recuperación de contraseña, TRZ-31). */
+export function VerifyForm({ destination, onVerified }: { destination: string; onVerified?: () => void }) {
   const router = useRouter();
   const locked = useRef(false);
   const [factors, setFactors] = useState<{ id: string; friendly_name?: string }[]>([]);
@@ -39,6 +40,7 @@ export function VerifyForm({ destination }: { destination: string }) {
       if (result.error) throw result.error;
       const state = await readAuthState(client);
       if (!state || state.requiresMfa || state.aal !== "aal2") throw new Error("No se pudo confirmar la sesión");
+      if (onVerified) { onVerified(); return; }
       router.replace(safeDestination(destination)); router.refresh();
     } catch { setError("No pudimos verificar el código. Revisalo o volvé a iniciar sesión si venció tu sesión."); locked.current = false; setPending(false); }
   }
