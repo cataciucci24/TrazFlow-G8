@@ -421,10 +421,8 @@ Stock. Lo hace la función `update_assigned_pallet_quantity` (migración
 
 ## Mejoras futuras
 
-- Flag de ERP por empresa: cambiar `isErpEnabled`.
 - Transferencias de pallets entre depósitos (TRZ-101 no las incluye: el depósito de un pallet no se cambia).
 - Unir a un depósito del ERP un depósito cargado a mano que no estaba vinculado (hoy quedan separados).
-- Pantalla para dar de alta depósitos de una empresa sin ERP (hoy, a mano en el onboarding).
 - Repartir un pallet entre dos líneas del mismo producto: hoy el reporte va con `orderLineExternalId` null en ese
   caso.
 - Reconsultar remitos confirmados para detectar una anulación posterior.

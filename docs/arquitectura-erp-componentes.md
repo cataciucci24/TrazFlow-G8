@@ -1,7 +1,7 @@
 # Arquitectura del módulo ERP: componentes (nivel 3)
 
 Vista de componentes del contenedor "Next.js en Vercel" de la [arquitectura](arquitectura.md) (niveles 1 y 2),
-limitada a la integración con el ERP. Código integrado al 23/11/2026 (TRZ-125).
+limitada a la integración con el ERP (TRZ-125).
 
 El mensaje principal: casi todo el módulo es **independiente del ERP** y habla solo con el puerto `ErpClient`.
 Lo **específico de cada ERP** son los adaptadores; agregar uno no cambia pantallas, sincronización, outbox ni
@@ -21,11 +21,11 @@ flowchart TB
     subgraph NEUTRAL["Independiente del ERP"]
       SYNC["Sincronización<br/>erp-sync/sync.ts"]
       OUTBOX["Outbox<br/>erp-outbox/processor.ts + run.ts"]
-      PORT[["Puerto ErpClient + contrato v1<br/>erp/client.ts · erp/types.ts · erp/validation.ts"]]
+      PORT[["Puerto ErpClient + contrato v2<br/>erp/client.ts · erp/types.ts · erp/validation.ts"]]
       SUITE["Suite de contrato (tests)<br/>erp/contract-suite.ts"]
     end
 
-    FACTORY["Fábrica y config (único lugar que conoce los adaptadores)<br/>erp/index.ts · erp/config.ts"]
+    FACTORY["Fábrica y config (único lugar que conoce los adaptadores)<br/>erp/company.ts · erp/factory.ts"]
 
     subgraph SPECIFIC["Específico de cada ERP"]
       ERPNEXT["ErpNextClient<br/>REST de Frappe"]
@@ -57,7 +57,7 @@ flowchart TB
   SYNC -->|"escribe con erp_sync_apply_*"| DB
   OUTBOX -->|"toma y marca eventos"| DB
 
-  FACTORY -->|"crea según ERP_PROVIDER"| SPECIFIC
+  FACTORY -->|"crea según la empresa"| SPECIFIC
   ERPNEXT -.->|"implementa"| PORT
   ODOO -.->|"implementa"| PORT
   MOCK -.->|"implementa"| PORT
@@ -72,8 +72,6 @@ flowchart TB
   style SUITE stroke-dasharray: 5 5
 ```
 
-![Componentes del módulo ERP](images/arquitectura-erp-componentes.png)
-
 ## Componentes
 
 | Componente | Responsabilidad | Código |
@@ -85,8 +83,8 @@ flowchart TB
 | Sincronización | Trae depósitos, productos, lotes, stock y órdenes, y los aplica por RPC | [erp-sync](../src/lib/erp-sync), [flujo](erp-sync.md) |
 | Outbox | Envía los reportes pendientes con reintentos e idempotencia | [processor.ts](../src/lib/erp-outbox/processor.ts), [run.ts](../src/lib/erp-outbox/run.ts) |
 | Rutas cron | Disparadas por pg_cron; validan `CRON_SECRET` y corren sync y outbox | [erp-sync](../src/app/api/cron/erp-sync/route.ts), [erp-outbox](../src/app/api/cron/erp-outbox/route.ts), [jobs](../src/lib/cron) |
-| Puerto ErpClient + contrato v1 | Interfaz única, DTOs neutrales, errores y validaciones | [client.ts](../src/lib/erp/client.ts), [types.ts](../src/lib/erp/types.ts), [validation.ts](../src/lib/erp/validation.ts), [contrato](erp-contract.md) |
-| Fábrica y config | Único lugar que conoce los adaptadores: lee `ERP_PROVIDER` y las credenciales del servidor y crea el que corresponde | [index.ts](../src/lib/erp/index.ts), [config.ts](../src/lib/erp/config.ts) |
+| Puerto ErpClient + contrato v2 | Interfaz única, DTOs neutrales, errores y validaciones | [client.ts](../src/lib/erp/client.ts), [types.ts](../src/lib/erp/types.ts), [validation.ts](../src/lib/erp/validation.ts), [contrato](erp-contract.md) |
+| Fábrica y config | Único lugar que conoce los adaptadores: busca el ERP de la empresa y crea el adaptador que corresponde | [company.ts](../src/lib/erp/company.ts), [factory.ts](../src/lib/erp/factory.ts), [config.ts](../src/lib/erp/config.ts) |
 | ErpNextClient | Adaptador REST de ERPNext/Frappe | [erpnext-client.ts](../src/lib/erp/erpnext-client.ts), [despliegue](erpnext-deploy.md), [Caddy](../infra/erpnext/Caddyfile.production) |
 | OdooClient | Adaptador JSON-RPC de Odoo, solo lectura | [odoo-client.ts](../src/lib/erp/odoo-client.ts), [Odoo local](odoo-deploy.md), [docker-compose](../infra/odoo/docker-compose.yml) |
 | MockErpClient | ERP simulado para desarrollo y tests | [mock-client.ts](../src/lib/erp/mock-client.ts), [fixtures.ts](../src/lib/erp/fixtures.ts) |
@@ -96,9 +94,8 @@ flowchart TB
 ## Cómo se suma un ERP
 
 Un ERP nuevo es un archivo `src/lib/erp/<erp>-client.ts` que implementa `ErpClient`. **El único cambio fuera del
-adaptador es en la fábrica:** un `case` en `createErpClient` (`index.ts`) y la variante de config (el tipo
+adaptador es en la fábrica:** un `case` en `createErpClient` (`factory.ts`) y la variante de config (el tipo
 `ErpConfig` y su lectura en `readErpConfig`, más el valor nuevo en `ERP_PROVIDERS`). En los tests se registra en la
 suite de contrato, marcando lo que no soporte. No se tocan pantallas, acciones, sincronización, outbox, rutas cron
-ni tablas: todo eso solo conoce `ErpClient` y el contrato v1. Hoy el proveedor se elige por variables del servidor
-(`ERP_PROVIDER` y credenciales, nunca con `NEXT_PUBLIC_`) y es el mismo para todas las empresas; elegir el ERP por
-empresa depende de TRZ-112.
+ni tablas: todo eso solo conoce `ErpClient` y el contrato v2. El ERP se elige por empresa y sus
+credenciales se guardan cifradas. Ver [ERP por empresa](erp-por-empresa.md).

@@ -1,4 +1,4 @@
-# ERP por empresa (TRZ-112, parte 1/2)
+# ERP por empresa (TRZ-112)
 
 Cada empresa configura su propio ERP desde la app. La sincronización, el outbox y los cron usan el ERP de la empresa
 que corresponde: dos empresas con ERPs distintos no se cruzan datos ni envíos. La parte 2 (alta de empresa desde
@@ -62,23 +62,11 @@ const client = await getErpClient(companyId);      // ErpClient; ErpError("confi
 - El cron del outbox (`/api/cron/erp-outbox`) lista las empresas con vencidos (`erp_outbox_due_companies`) y las
   procesa de a una. Un ERP caído no frena a las demás. El cron de sincronización saltea las empresas sin ERP.
 
-### Dónde se construyen y encolan los reportes (para persona 3)
+### Reportes al ERP
 
-Ningún productor cambió en TRZ-112: siguen en `contractVersion: 1`.
+Los reportes nuevos usan `contractVersion: 2`, que admite pallets mixtos con una línea por ítem. Los reportes v1
+que ya estaban guardados se siguen procesando sin cambios. Despacho, entrega, remito firmado y carga o descarga de
+pallets conservan su clave para no duplicarse. Ver [contrato de pallets mixtos](erp-contract-mixtos.md).
 
-| Reporte | Se arma en | Se encola en |
-| --- | --- | --- |
-| Despacho (`dispatch:{orden}`) | `erp_outbox_dispatch_payload` (última versión: `20261028100200_trz100_order_lines.sql`) | `confirm_dispatch_order` (última versión: `20261122110100_pallet_item_checks.sql`) |
-| Entrega (`delivery:{orden}`) | `erp_outbox_delivery_payload` (`20261028130000_trz103_delivery_receipts.sql`) | trigger `enqueue_erp_delivery_report` (misma migración) |
-| Remito firmado (`delivery-receipt:…`) | dentro de `register_delivery_receipt` (`20261028130000`) | ídem |
-| Scan / unscan (`pallet-scan:…` / `pallet-unscan:…`) | `erp_pallet_scan_event` (`20261031100000_trz62_63_erp_stock_movements.sql`) | trigger `enqueue_erp_pallet_scan` (misma migración) |
-
-Para la versión 2 (una línea por ítem; ver `docs/erp-contract-mixtos.md`):
-
-- En una migración nueva, `create or replace` de esas funciones, con `contractVersion: 2` y los ítems de
-  `order_pallets.expected_items` (la copia histórica de la orden).
-- Cada `insert` en `erp_outbox_events` lleva el `company_id` de la orden. Los formatos de clave no cambian.
-- No tocar `erp_outbox_claim`, `mark_*`, la constraint de unicidad ni el procesador: el ruteo por empresa ya está.
-- Los eventos v1 que ya están en el outbox se procesan tal cual.
-- La protección TM111 (`trg_guard_mixed_erp_order` y la rama ERP de `guard_dispatch_content`) se retira recién
-  después de la prueba conjunta.
+Las funciones vigentes están en `20261124110000_trz111_erp_v2_preparation.sql`,
+`20261124120000_trz111_erp_delivery_payloads.sql` y `20261126150000_trz111_enable_mixed_erp.sql`.

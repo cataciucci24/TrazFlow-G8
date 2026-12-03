@@ -1,7 +1,6 @@
 # Arquitectura actual: contexto y contenedores
 
-Vistas del código integrado al 23/11/2026. El proveedor sigue configurado por
-variables del servidor; el ERP por empresa depende de TRZ-112.
+Cada empresa elige su ERP desde la app. Ver [ERP por empresa](erp-por-empresa.md).
 
 ## Contexto (nivel 1)
 
@@ -30,7 +29,7 @@ flowchart TB
   N -->|ErpClient: sincronización y outbox| X[Caddy HTTPS en Oracle]
   X --> F[ERPNext en Docker: 8080 detrás del proxy]
   N --> O[Odoo: adaptador de lectura, despliegue por configurar]
-  N --> K[Mock de desarrollo en memoria]
+  N --> K[ERP simulado para desarrollo]
 ```
 
 La IP reservada y el certificado del ERPNext se documentan en
@@ -43,7 +42,7 @@ acciones los procesan con reintentos e idempotencia.
 | Responsabilidad | Código / documentación |
 | --- | --- |
 | Puerto y tipos neutrales | [client.ts](../src/lib/erp/client.ts), [types.ts](../src/lib/erp/types.ts) |
-| Selección del proveedor | [index.ts](../src/lib/erp/index.ts), [config.ts](../src/lib/erp/config.ts) |
+| Selección del ERP de cada empresa | [company.ts](../src/lib/erp/company.ts), [factory.ts](../src/lib/erp/factory.ts) |
 | Sincronización | [erp-sync](../src/lib/erp-sync), [flujo](erp-sync.md) |
 | Outbox | [processor.ts](../src/lib/erp-outbox/processor.ts) |
 | Cron | [erp-sync](../src/app/api/cron/erp-sync/route.ts), [erp-outbox](../src/app/api/cron/erp-outbox/route.ts) |
@@ -51,5 +50,5 @@ acciones los procesan con reintentos e idempotencia.
 | Reglas de acceso | [modelo de roles](modelo-de-roles.md), migraciones RLS/RPC en [supabase](../supabase/migrations) |
 | Contrato y tests compartidos | [contrato](erp-contract.md), [contract-suite.ts](../src/lib/erp/contract-suite.ts) |
 
-El diagrama de componentes del módulo ERP (nivel 3, con fuente Mermaid e imagen) está en
+El diagrama de componentes del módulo ERP (nivel 3, con fuente Mermaid) está en
 [arquitectura-erp-componentes.md](arquitectura-erp-componentes.md) (TRZ-125).
