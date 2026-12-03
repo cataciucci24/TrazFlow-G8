@@ -72,8 +72,6 @@ flowchart TB
   style SUITE stroke-dasharray: 5 5
 ```
 
-![Componentes del módulo ERP](images/arquitectura-erp-componentes.png)
-
 ## Componentes
 
 | Componente | Responsabilidad | Código |
