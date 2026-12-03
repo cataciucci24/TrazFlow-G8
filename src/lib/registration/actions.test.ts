@@ -7,6 +7,7 @@ import * as company from "./company.ts";
 import * as cuit from "./cuit.ts";
 import * as name from "./name.ts";
 import * as options from "./options.ts";
+import * as resubmission from "../access-requests/resubmission.ts";
 
 const require = createRequire(import.meta.url);
 const ts = require("typescript");
@@ -24,7 +25,8 @@ function harness({ profile = false, rpcError = null, plans = ["starter", "growth
     if (module === "./cuit") return cuit;
     if (module === "./name") return name;
     if (module === "./options") return options;
-    if (module === "./queries") return { getRegistrationCompanies: async () => [], hasRegistrationRequest: async () => false };
+    if (module === "@/lib/access-requests/resubmission") return resubmission;
+    if (module === "./queries") return { getRegistrationCompanies: async () => [{ id: "company-1", name: "Uno" }], hasRegistrationRequest: async () => false };
     if (module === "./signup-plans") return { getSignupPlans: async () => plans.map((code) => ({ code })) };
     if (module === "@/lib/auth/session") return {
       requireUser: async () => ({ id: "user-1", user_metadata: {} }), getUserProfile: async () => (profile ? { id: "user-1" } : null),
@@ -90,4 +92,26 @@ test("una falla al guardar los datos no crea la empresa", async () => {
   const h = harness({ metadataError: true });
   await assert.rejects(h.api.createCompanyRegistration(form()), /error=company-failed$/);
   assert.equal(h.rpcCalls.length, 0);
+});
+
+test("reenvía la solicitud rechazada solo con datos válidos", async () => {
+  const h = harness();
+  await assert.rejects(h.api.resubmitAccessRequest(form({ companyId: "company-1", role: "driver_operator" })), /redirect:\/access-status$/);
+  assert.deepEqual(h.rpcCalls, [["resubmit_access_request", { p_company_id: "company-1", p_requested_role: "driver_operator" }]]);
+
+  for (const values of [{ companyId: "otra", role: "driver_operator" }, { companyId: "company-1", role: "logistics_manager" }, { name: " ", companyId: "company-1", role: "driver_operator" }]) {
+    const invalid = harness();
+    await assert.rejects(invalid.api.resubmitAccessRequest(form(values as Record<string, string>)), /mode=resubmit&error=invalid-selection$/);
+    assert.equal(invalid.rpcCalls.length, 0);
+    assert.equal(invalid.metadata.length, 0);
+  }
+});
+
+test("el reenvío traduce los errores de la RPC", async () => {
+  for (const [code, url] of [["P7401", /\/access-status$/], ["P7403", /\/access-status$/], ["P7404", /error=invalid-selection$/], ["XX000", /error=resubmit-failed$/]] as const) {
+    const h = harness({ rpcError: { code } });
+    await assert.rejects(h.api.resubmitAccessRequest(form({ companyId: "company-1", role: "driver_operator" })), url);
+  }
+  const withProfile = harness({ profile: true });
+  await assert.rejects(withProfile.api.resubmitAccessRequest(form()), /redirect:\/dashboard$/);
 });

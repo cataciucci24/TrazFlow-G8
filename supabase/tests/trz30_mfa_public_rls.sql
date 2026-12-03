@@ -40,7 +40,7 @@ insert into public.products(id,company_id,sku,name,unit_of_measure) values
  ('23000000-0000-0000-0005-000000000001','23000000-0000-0000-0004-000000000001','TRZ30-A','A','unidades'),
  ('23000000-0000-0000-0005-000000000002','23000000-0000-0000-0004-000000000002','TRZ30-B','B','unidades');
 
-select pg_temp.assert_true((select count(*) = 30 from pg_policies where schemaname='public' and policyname='trz30_mfa_authenticated' and permissive='RESTRICTIVE' and cmd='ALL' and roles='{authenticated}'), '30 políticas restrictivas');
+select pg_temp.assert_true((select count(*) = 31 from pg_policies where schemaname='public' and policyname='trz30_mfa_authenticated' and permissive='RESTRICTIVE' and cmd='ALL' and roles='{authenticated}'), '31 políticas restrictivas');
 
 set local role authenticated;
 select pg_temp.actor('23000000-0000-0000-0002-000000000002','aal1');
