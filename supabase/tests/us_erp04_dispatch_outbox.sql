@@ -108,7 +108,7 @@ select pg_temp.assert_true(not has_table_privilege('authenticated', 'public.erp_
 select pg_temp.assert_true(not has_table_privilege('authenticated', 'public.erp_outbox_events', 'update'), 'authenticated no actualiza el outbox');
 select pg_temp.assert_true(not has_table_privilege('authenticated', 'public.erp_outbox_events', 'delete'), 'authenticated no borra el outbox');
 select pg_temp.assert_true(not has_table_privilege('service_role', 'public.erp_outbox_events', 'update'), 'service_role escribe solo vía RPC');
-select pg_temp.assert_true(not has_function_privilege('anon', 'public.erp_outbox_claim(integer, uuid)', 'execute'), 'anon no procesa');
+select pg_temp.assert_true(not has_function_privilege('anon', 'public.erp_outbox_claim(integer, uuid, uuid)', 'execute'), 'anon no procesa');
 select pg_temp.assert_true(not has_function_privilege('anon', 'public.erp_outbox_mark_failed(uuid, integer, text, text, boolean)', 'execute'), 'anon no cierra envíos');
 select pg_temp.assert_true(not has_function_privilege('authenticated', 'public.erp_outbox_dispatch_payload(uuid, uuid, timestamptz)', 'execute'), 'el armado del payload no se expone');
 select pg_temp.assert_true(not has_function_privilege('authenticated', 'public.erp_outbox_actor_company()', 'execute'), 'los helpers no se exponen');
@@ -193,7 +193,7 @@ begin
   perform pg_temp.assert_true(event.next_attempt_at <= now(), 'se puede enviar enseguida');
   perform pg_temp.assert_true(event.created_by = 'f1000000-0000-0000-0000-000000000001', 'queda quién confirmó');
   perform pg_temp.assert_true(event.payload->>'idempotencyKey' = event.idempotency_key, 'el payload lleva la misma clave');
-  perform pg_temp.assert_true((event.payload->>'contractVersion')::int = 1, 'versión de contrato');
+  perform pg_temp.assert_true((event.payload->>'contractVersion')::int = 2, 'los despachos nuevos usan contrato v2');
   perform pg_temp.assert_true(event.payload->>'orderExternalId' = 'SO-1', 'orden externa');
   perform pg_temp.assert_true((event.payload->>'dispatchedAt')::timestamptz = date_trunc('milliseconds', confirmed), 'dispatchedAt es la hora de confirmación');
   perform pg_temp.assert_true(event.payload->>'dispatchedAt' like '%Z', 'dispatchedAt en UTC');

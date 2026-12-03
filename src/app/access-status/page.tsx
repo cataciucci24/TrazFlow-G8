@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { BrandLogo } from "@/components/brand-mark";
 import { LogoutButton } from "@/components/logout-button";
-import { getAccessRequest, getRequestedCompanyName } from "@/lib/access-requests/queries";
+import { getAccessRequest, getRequestedCompanyName, getResubmissionsLeft } from "@/lib/access-requests/queries";
 import type { AccessRequest, AccessRequestStatus, RequestedRole } from "@/lib/access-requests/types";
 import { canAccessDashboard, hasUnknownRole } from "@/lib/auth/profile";
 import { getUserProfile, requireUser } from "@/lib/auth/session";
@@ -41,6 +42,7 @@ export default async function AccessStatusPage() {
   const user = await requireUser();
   let request: AccessRequest | null = null;
   let companyName = "";
+  let resubmissions = 0;
   let hasActiveProfile = false;
   let revoked = false;
   let unknownRole = false;
@@ -54,6 +56,7 @@ export default async function AccessStatusPage() {
     unknownRole = profile !== null && hasUnknownRole(profile);
     if (hasActiveProfile && profile) {
       const access = await getSubscriptionAccess();
+      if (!access.available) throw new Error("No se pudo verificar la suscripción.");
       if (access.ended) {
         endedOn = access.accessUntil;
         // Las facturas son el respaldo contable: siguen disponibles sin suscripción.
@@ -63,13 +66,14 @@ export default async function AccessStatusPage() {
     if (!profile) {
       request = await getAccessRequest(user.id);
       if (request) companyName = await getRequestedCompanyName(request.companyId);
+      if (request?.status === "rejected") resubmissions = await getResubmissionsLeft(user.id);
     }
   } catch (error) {
     console.error("Error al cargar el estado de acceso", error);
     failed = true;
   }
   // Aprobado o restaurado: no hay nada que esperar en esta página.
-  if (hasActiveProfile && !endedOn) redirect("/dashboard");
+  if (hasActiveProfile && !endedOn && !failed) redirect("/dashboard");
 
   const status = request ? statuses[request.status] : null;
   // Solo tiene sentido volver a consultar mientras la solicitud está pendiente.
@@ -110,13 +114,21 @@ export default async function AccessStatusPage() {
             <>
               <div className={`feedback ${status.style}`}>
                 <h2 className="font-bold">{status.title}</h2>
-                <p className="mt-2 text-sm">{status.description}</p>
+                <p className="mt-2 text-sm">{request.status !== "rejected" ? status.description
+                  : resubmissions > 0 ? "Si te equivocaste de empresa o de rol, podés enviar una nueva solicitud."
+                  : "Alcanzaste el límite de solicitudes de esta cuenta. Comunicate con el responsable logístico de tu empresa."}</p>
               </div>
               <dl className="space-y-4 text-sm">
                 <div><dt className="text-stone-500">Empresa solicitada</dt><dd className="mt-1 break-words font-semibold text-slate-950">{companyName}</dd></div>
                 <div><dt className="text-stone-500">Rol solicitado</dt><dd className="mt-1 font-semibold text-slate-950">{roles[request.requestedRole]}</dd></div>
                 <div><dt className="text-stone-500">Fecha de solicitud</dt><dd className="mt-1 font-semibold text-slate-950"><time dateTime={request.createdAt}>{new Intl.DateTimeFormat("es-AR", { dateStyle: "long", timeZone: "America/Argentina/Buenos_Aires" }).format(new Date(request.createdAt))}</time></dd></div>
               </dl>
+              {request.status === "rejected" && resubmissions > 0 && <div className="space-y-2">
+                <Link href="/complete-registration?mode=resubmit" className="button-primary">Enviar nueva solicitud</Link>
+                <p className="text-sm text-stone-600">{resubmissions === 1 ? "Te queda 1 solicitud." : `Te quedan ${resubmissions} solicitudes.`}</p>
+              </div>}
+              {request.status === "rejected" && <p className="text-sm text-stone-600">¿Tu empresa todavía no usa TrazFlow?{" "}
+                <Link href="/complete-registration?mode=new" className="font-semibold text-slate-950 underline underline-offset-2">Dar de alta mi empresa</Link></p>}
             </>
           ) : (
             <p className="text-sm text-stone-600">No encontramos una solicitud de acceso asociada a tu cuenta.</p>

@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { readAuthState, safeDestination } from "@/lib/auth/mfa";
 
 /**
  * Proxy (antes `middleware`, renombrado en Next.js 16).
@@ -24,10 +25,16 @@ export async function proxy(request: NextRequest) {
           return request.cookies.getAll();
         },
         setAll(cookiesToSet, headers) {
+          const previousCookies = response.cookies.getAll();
+          const previousHeaders = new Headers(response.headers);
           for (const { name, value } of cookiesToSet) {
             request.cookies.set(name, value);
           }
           response = NextResponse.next({ request });
+          for (const cookie of previousCookies) response.cookies.set(cookie);
+          for (const [key, value] of previousHeaders) {
+            if (key !== "set-cookie" && !key.startsWith("x-middleware-")) response.headers.set(key, value);
+          }
           for (const { name, value, options } of cookiesToSet) {
             response.cookies.set(name, value, options);
           }
@@ -41,39 +48,50 @@ export async function proxy(request: NextRequest) {
     },
   );
 
-  // getUser() valida el token contra Supabase y, de paso, dispara el refresh.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   const { pathname } = request.nextUrl;
+  const privatePath = pathname === "/dashboard" || pathname.startsWith("/dashboard/") || pathname === "/complete-registration" || pathname === "/access-status";
+  const needsState = privatePath || pathname === "/" || pathname === "/login" || pathname === "/register" || pathname === "/auth/verify";
+  let state: Awaited<ReturnType<typeof readAuthState>> = null;
+  if (needsState) {
+    try { state = await readAuthState(supabase); }
+    catch {
+      if (privatePath || pathname === "/auth/verify") return redirected("/auth/error");
+    }
+  }
+
+  function redirected(path: string) {
+    const result = NextResponse.redirect(new URL(path, request.url));
+    for (const cookie of response.cookies.getAll()) result.cookies.set(cookie);
+    for (const [key, value] of response.headers) {
+      if (key !== "set-cookie" && !key.startsWith("x-middleware-")) result.headers.set(key, value);
+    }
+    return result;
+  }
 
   // Ruta raíz: no tiene contenido propio, solo decide a dónde mandar
   // según haya o no sesión activa.
   if (pathname === "/") {
-    const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = user ? "/dashboard" : "/login";
-    redirectUrl.search = "";
-    return NextResponse.redirect(redirectUrl);
+    return redirected(state ? "/complete-registration" : "/login");
   }
 
   // Sin sesión y pidiendo una ruta privada -> al login.
-  if (!user && pathname.startsWith("/dashboard")) {
-    const loginUrl = request.nextUrl.clone();
-    loginUrl.pathname = "/login";
-    loginUrl.search = "";
-    return NextResponse.redirect(loginUrl);
+  if (!state && privatePath) {
+    const next = safeDestination(pathname + request.nextUrl.search);
+    return redirected(`/login?next=${encodeURIComponent(next)}`);
+  }
+
+  if (state?.requiresMfa && privatePath) {
+    const next = safeDestination(pathname + request.nextUrl.search);
+    return redirected(`/auth/verify?next=${encodeURIComponent(next)}`);
   }
 
   // Con sesión y parado en el login -> al dashboard.
   // Salvo que venga con ?error=..., que es justamente el caso de una sesión
   // válida que no puede entrar (ej: perfil sin dar de alta en `users`).
   // Sin esta excepción se armaría un loop de redirects con requireUserProfile().
-if (user && (pathname === "/login" || pathname === "/register") &&!request.nextUrl.searchParams.has("error")){
-  const dashboardUrl = request.nextUrl.clone();
-  dashboardUrl.pathname = "/dashboard";
-  dashboardUrl.search = "";
-  return NextResponse.redirect(dashboardUrl);
+if (state && (pathname === "/login" || pathname === "/register") && !request.nextUrl.searchParams.has("error")) {
+  const next = safeDestination(request.nextUrl.searchParams.get("next"));
+  return redirected(state.requiresMfa ? `/auth/verify?next=${encodeURIComponent(next)}` : next);
 }
 
   return response;

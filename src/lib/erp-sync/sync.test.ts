@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 
 import type { ErpClient } from "../erp/client.ts";
 import { MOCK_ERP_FIXTURES } from "../erp/fixtures.ts";
 import { MockErpClient } from "../erp/mock-client.ts";
-import { ErpError } from "../erp/types.ts";
+import { ERP_CONTRACT_VERSION, ErpError, FULL_ERP_CAPABILITIES } from "../erp/types.ts";
 import { ErpSyncStartError, syncCompanyFromErp, type ErpSyncDb } from "./sync.ts";
 
 type Call = { fn: string; args: Record<string, unknown> };
@@ -217,14 +217,26 @@ test("un error inesperado no filtra detalles a la auditoría", async () => {
   assert.equal(run.errorMessage, "Error inesperado durante la sincronización.");
 });
 
+test("datos maestros y órdenes en contrato v1 se sincronizan (TRZ-111 acepta 1 y 2)", async () => {
+  const { db, calls } = fakeDb();
+  const client = new MockErpClient();
+  const pullMasterData = client.pullMasterData.bind(client);
+  const pullDispatchOrders = client.pullDispatchOrders.bind(client);
+  client.pullMasterData = async () => ({ ...(await pullMasterData()), contractVersion: 1 });
+  client.pullDispatchOrders = async () => (await pullDispatchOrders()).map((order) => ({ ...order, contractVersion: 1 as const }));
+  const run = await syncCompanyFromErp({ ...base, db, getClient: () => client });
+  assert.equal(run.status, "success");
+  assert.ok(calls.some((call) => call.fn === "erp_sync_apply_orders"));
+});
+
 test("una versión de contrato desconocida corta la sincronización", async () => {
   const { db } = fakeDb();
   const client = new MockErpClient();
   const original = client.pullMasterData.bind(client);
-  client.pullMasterData = async () => ({ ...(await original()), contractVersion: 2 as never });
+  client.pullMasterData = async () => ({ ...(await original()), contractVersion: (ERP_CONTRACT_VERSION + 1) as never });
   const run = await syncCompanyFromErp({ ...base, db, getClient: () => client });
   assert.equal(run.status, "failed");
-  assert.match(run.errorMessage ?? "", /versión de contrato 2/);
+  assert.match(run.errorMessage ?? "", new RegExp(`versión de contrato ${ERP_CONTRACT_VERSION + 1}; TrazFlow acepta 1, 2`));
 });
 
 test("si la base falla al aplicar, se audita sin exponer el error crudo", async () => {
@@ -262,4 +274,22 @@ test("TRZ-104: la automática (cron) abre el run sin usuario y hace la misma sin
   assert.deepEqual(manual.calls[0].args, { p_company_id: "company-1", p_actor_id: "user-1", p_provider: "mock" });
   assert.deepEqual(automatic.calls[0].args, { p_company_id: "company-1", p_actor_id: null, p_provider: "mock" });
   assert.deepEqual(automatic.calls.map((call) => call.fn), manual.calls.map((call) => call.fn));
+});
+
+test("TRZ-121: un ERP sin órdenes ni regla de lotes (Odoo) sincroniza los maestros y la corrida termina bien", async () => {
+  const { db, calls } = fakeDb({ due: [{ id: "ev-1", idempotency_key: "dispatch:SAL-ORD-2026-00012" }] });
+  const client = Object.assign(new MockErpClient(), {
+    capabilities: { ...FULL_ERP_CAPABILITIES, dispatchOrders: false, dispatchStatus: false, batchPickingPolicy: false },
+    pullDispatchOrders: async () => { throw new Error("no debería llamarse"); },
+    getDispatchStatus: async () => { throw new Error("no debería llamarse"); },
+    getBatchPickingPolicy: async () => { throw new Error("no debería llamarse"); },
+  });
+
+  const run = await syncCompanyFromErp({ ...base, db, getClient: () => client });
+
+  assert.equal(run.status, "success");
+  assert.ok(calls.some((call) => call.fn === "erp_sync_apply_stock"));
+  assert.ok(!calls.some((call) => call.fn === "erp_sync_apply_orders"));
+  assert.ok(!calls.some((call) => call.fn === "erp_outbox_record_dispatch_document"));
+  assert.ok(!calls.some((call) => call.fn === "erp_set_batch_picking_policy"));
 });

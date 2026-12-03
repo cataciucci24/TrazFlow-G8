@@ -50,7 +50,7 @@ export function DashboardSidebar({ role, companyPlan }: DashboardSidebarProps) {
   const traceabilityShowsLots = pathname.startsWith("/dashboard/traceability") && searchParams.get("view") === "lotes";
   const isPallets = pathname.startsWith("/dashboard/pallets") || (pathname.startsWith("/dashboard/traceability") && !traceabilityShowsLots);
   const isLots = pathname.startsWith("/dashboard/lots") || traceabilityShowsLots;
-  const isInventory = pathname.startsWith("/dashboard/inventory");
+  const isInventory = pathname.startsWith("/dashboard/inventory") && !pathname.startsWith("/dashboard/inventory/count");
   const isAlerts = pathname.startsWith("/dashboard/alerts");
   const isStagnant = pathname.startsWith("/dashboard/stagnant");
   const detailTitle = role === "warehouse_operator" ? "Confirmar despacho" : "Órdenes de despacho";
@@ -60,6 +60,7 @@ export function DashboardSidebar({ role, companyPlan }: DashboardSidebarProps) {
         { href: "/dashboard", label: "Inicio", icon: <HomeIcon />, active: pathname === "/dashboard" },
         { href: "/dashboard/orders", label: "Órdenes de despacho", icon: <OrdersIcon />, active: isOrders },
         { href: "/dashboard/next-orders", label: "Próximos pedidos", icon: <OrdersIcon />, active: pathname.startsWith("/dashboard/next-orders") },
+        { href: "/dashboard/trip-planning", label: "Planificación de viajes", icon: <OrdersIcon />, active: pathname.startsWith("/dashboard/trip-planning") },
         { href: "/dashboard/inventory", label: "Stock", icon: <InventoryIcon />, active: isInventory },
         { href: "/dashboard/alerts", label: "Alertas", icon: <AlertIcon />, active: isAlerts },
         { href: "/dashboard/pallets", label: "Pallets", icon: <PalletIcon />, active: isPallets },
@@ -71,6 +72,10 @@ export function DashboardSidebar({ role, companyPlan }: DashboardSidebarProps) {
     : role === "driver_operator"
       ? [{ href: "/dashboard/deliveries", label: "Mis entregas", icon: <ScanIcon />, active: pathname.startsWith("/dashboard/deliveries") }]
       : [{ href: "/dashboard", label: detailTitle, icon: <ScanIcon />, active: pathname === "/dashboard" || pathname.startsWith("/dashboard/orders/") }];
+
+  if (role === "warehouse_operator") links.push({ href: "/dashboard/pallets/armar", label: "Armar pallet", icon: <PalletIcon />, active: pathname.startsWith("/dashboard/pallets/armar") });
+
+  if (role !== "driver_operator") links.push({ href: "/dashboard/inventory/count", label: "Conteo de inventario", icon: <InventoryIcon />, active: pathname.startsWith("/dashboard/inventory/count") });
 
   if (role !== "driver_operator") links.push({ href: "/dashboard/locations", label: "Ubicaciones", icon: <InventoryIcon />, active: pathname.startsWith("/dashboard/locations") });
 
@@ -111,6 +116,7 @@ export function DashboardSidebar({ role, companyPlan }: DashboardSidebarProps) {
           <p className="text-xs text-[var(--muted)]">Rol activo</p>
         </div>
       </div>}
+      <Link href="/dashboard/security" onNavigate={closeMenu} aria-current={pathname === "/dashboard/security" ? "page" : undefined} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100"><UserIcon /> Seguridad personal</Link>
       <LogoutButton className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-950">
         <LogoutIcon /> Cerrar sesión
       </LogoutButton>

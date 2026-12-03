@@ -14,7 +14,8 @@ const orders = [
   { id: 'new-1', distributor_id: 'new', confirmed_at: timestamp(-1), status: 'confirmed' },
 ];
 const lines = orders.flatMap(order => [5, 15].map((quantity, index) => ({
-  order_id: order.id, pallet_id: `${order.id}-${index}`, pallets: { quantity, batches: { products: { id: 'rice', name: 'Arroz', sku: 'ARR', unit_of_measure: 'cajas' } } },
+  order_id: order.id, pallet_id: `${order.id}-${index}`,
+  expected_items: [{ productId: 'rice', batchId: 'rice-lot', quantity }],
 })));
 let failing = false;
 createServer(async (req, res) => {
@@ -25,18 +26,22 @@ createServer(async (req, res) => {
   if (url.pathname === '/test/session') {
     const user = Object.values(users).find(user => user.profileRole === url.searchParams.get('role'));
     if (!user) return send({}, 400);
-    const token = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: user.id, aud: 'authenticated', role: 'authenticated', exp: 4102444800 })}.fixture`;
+    const token = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: user.id, aud: 'authenticated', role: 'authenticated', aal: 'aal1', exp: 4102444800 })}.fixture`;
     return send({ access_token: token, refresh_token: 'fixture-refresh', expires_at: 4102444800, expires_in: 360000, token_type: 'bearer', user });
   }
   let user;
   try { const token = req.headers.authorization?.replace(/^Bearer /, ''); user = users[JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()).sub]; } catch {}
   if (!user) return send({ message: 'No fixture session' }, 401);
   if (url.pathname === '/auth/v1/user') return send(user);
+  if (url.pathname === '/rest/v1/rpc/get_company_subscription_access') return send([{ canceled_at: null, access_until: null, ended: false }]);
   if (url.pathname === '/rest/v1/users') return send({ id: user.id, company_id: companyId, name: 'Operador de prueba', email: user.email, role: user.profileRole, revoked_at: null });
   if (failing) return send({ code: 'XX000', message: 'Simulated database failure' }, 500);
   const paginate = rows => rows.slice(Number(url.searchParams.get('offset') ?? 0), Number(url.searchParams.get('offset') ?? 0) + Number(url.searchParams.get('limit') ?? 500));
   if (url.pathname === '/rest/v1/distributors') return send(paginate(customers));
   if (url.pathname === '/rest/v1/dispatch_orders') return send(user.profileRole === 'logistics_manager' ? paginate(orders) : []);
   if (url.pathname === '/rest/v1/order_pallets') return send(paginate(lines));
+  if (url.pathname === '/rest/v1/batches') return send([{ id: 'rice-lot', company_id: companyId,
+    batch_number: 'ARR-01', expiration_date: null, source_system: 'erp',
+    products: { id: 'rice', name: 'Arroz', sku: 'ARR', unit_of_measure: 'cajas' } }]);
   return send({ message: 'Unexpected forecast fixture endpoint' }, 501);
 }).listen(54329, '127.0.0.1');

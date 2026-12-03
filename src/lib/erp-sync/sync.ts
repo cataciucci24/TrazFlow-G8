@@ -2,7 +2,7 @@ import "server-only";
 
 import type { ErpClient } from "../erp/client.ts";
 import { checkErpDispatchDocuments } from "../erp-outbox/dispatch-documents.ts";
-import { ERP_CONTRACT_VERSION, ErpError, isErpError } from "../erp/types.ts";
+import { ERP_CONTRACT_VERSIONS, ErpError, isErpError, isSupportedContractVersion } from "../erp/types.ts";
 import { toErpSyncRunSummary, type ErpSyncRunSummary } from "./types.ts";
 import { mapErpUnit } from "./units.ts";
 
@@ -116,22 +116,25 @@ export async function syncCompanyFromErp(params: SyncCompanyParams): Promise<Erp
       unit: mapErpUnit(balance.uom),
     })), "los saldos de stock");
 
-    const orders = await fromErp("órdenes de despacho", () => erp.pullDispatchOrders());
-    orders.forEach((order) => assertContract(order.contractVersion));
-    await apply("erp_sync_apply_orders", orders.map((order) => ({
-      externalId: order.externalId,
-      status: order.status,
-      customer: order.customer,
-      scheduledDate: order.scheduledDate,
-      lines: order.lines.map((line) => ({
-        externalId: line.externalId,
-        productExternalId: line.productExternalId,
-        quantity: line.quantity,
-        uom: line.uom,
-        unit: mapErpUnit(line.uom),
-        warehouseExternalId: line.warehouseExternalId,
-      })),
-    })), "las órdenes");
+    // TRZ-121: un ERP sin órdenes de despacho (p. ej. Odoo, solo lectura) sincroniza solo los maestros: no aplica.
+    if (erp.capabilities?.dispatchOrders !== false) {
+      const orders = await fromErp("órdenes de despacho", () => erp.pullDispatchOrders());
+      orders.forEach((order) => assertContract(order.contractVersion));
+      await apply("erp_sync_apply_orders", orders.map((order) => ({
+        externalId: order.externalId,
+        status: order.status,
+        customer: order.customer,
+        scheduledDate: order.scheduledDate,
+        lines: order.lines.map((line) => ({
+          externalId: line.externalId,
+          productExternalId: line.productExternalId,
+          quantity: line.quantity,
+          uom: line.uom,
+          unit: mapErpUnit(line.uom),
+          warehouseExternalId: line.warehouseExternalId,
+        })),
+      })), "las órdenes");
+    }
     await syncBatchPickingPolicy(db, companyId, erp);
   } catch (error) {
     fatal = fatalMessage(error);
@@ -149,6 +152,8 @@ export async function syncCompanyFromErp(params: SyncCompanyParams): Promise<Erp
  * informa o no se puede guardar, la sincronización sigue igual y la app usa FIFO.
  */
 async function syncBatchPickingPolicy(db: ErpSyncDb, companyId: string, erp: ErpClient): Promise<void> {
+  // Sin regla en el ERP no se pisa la que ya tenga la empresa (TRZ-121).
+  if (erp.capabilities?.batchPickingPolicy === false) return;
   try {
     const policy = await erp.getBatchPickingPolicy();
     await db.rpc("erp_set_batch_picking_policy", { p_company_id: companyId, p_policy: policy });
@@ -178,8 +183,8 @@ async function fromErp<T>(what: string, call: () => Promise<T>): Promise<T> {
 }
 
 function assertContract(version: unknown) {
-  if (version !== ERP_CONTRACT_VERSION) {
-    throw new ErpError("invalid_response", `El ERP respondió con la versión de contrato ${String(version)}; TrazFlow espera ${ERP_CONTRACT_VERSION}.`);
+  if (!isSupportedContractVersion(version)) {
+    throw new ErpError("invalid_response", `El ERP respondió con la versión de contrato ${String(version)}; TrazFlow acepta ${ERP_CONTRACT_VERSIONS.join(", ")}.`);
   }
 }
 

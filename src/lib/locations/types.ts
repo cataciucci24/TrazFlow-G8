@@ -4,9 +4,10 @@
   warehouse_code: string;
   code: string;
   aisle: string;
-  rack: string;
-  level: string;
-  position: string;
+  rack: string | null;
+  level: string | null;
+  position: string | null;
+  capacity: number | null;
 };
 export type LocationEvent = {
   id: string;

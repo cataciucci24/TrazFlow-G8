@@ -29,15 +29,18 @@ lotes además tienen `external_active` (`false` = deshabilitado en el ERP; no se
 
 ## Cuándo está habilitada
 
-`isErpEnabled(companyId)` (`src/lib/erp-sync/enabled.ts`) es la única función que decide. Hoy devuelve `true` si
-`ERP_PROVIDER` está definido explícitamente. Con ERP habilitado:
+`isErpEnabled(companyId)` (`src/lib/erp-sync/enabled.ts`) es la única función que decide. Desde TRZ-112 es **por
+empresa**: devuelve `true` si la empresa guardó su ERP en Integración ERP → Configuración, o si es la empresa de
+`ERP_ENV_COMPANY_ID` y `ERP_PROVIDER` está definido (transición). Ver [ERP por empresa](erp-por-empresa.md). Con ERP
+habilitado:
 
 - Se ocultan los formularios de alta de producto y lote (`createLot` también lo rechaza en el servidor).
-- **Pallets (TRZ-100):** solo `logistics_manager` los arma, eligiendo un lote sincronizado del ERP (activo, de
-  producto activo y con saldo) y cargando la cantidad real ("Armar pallet" en Pallets). `createPallet` rechaza en
-  el servidor un lote que no sea del ERP. `updatePallet` solo cambia la cantidad de pallets `in_warehouse`,
-  `source_system = 'trazflow'` y de lote del ERP. El tope por saldo lo valida la base. Los heredados no se editan.
-  Sin ERP, alta y edición siguen exactamente igual que antes.
+- **Pallets (TRZ-100 / TRZ-111):** Logística y Depósito pueden usar el armado por ítems
+  (`/dashboard/pallets/armar`). Con ERP activo, todos los lotes deben ser sincronizados;
+  la base valida el saldo por cada lote/depósito y revierte todo el armado si falla uno.
+  Cada pallet conserva un QR aunque contenga varios lotes. El flujo escalar heredado
+  mantiene sus restricciones de logística y no edita pallets heredados de saldos.
+  Ver [contenido compartido, armado y recepción por ítem](persona3-pallets.md).
 - **Las órdenes de despacho solo entran por la sincronización (TRZ-102).** Órdenes no muestra "Nueva orden" sino
   el aviso "Las órdenes se crean en el ERP y entran a TrazFlow al sincronizar.", `/dashboard/orders/new` muestra
   ese aviso en lugar del formulario, y `createDispatchOrder` rechaza la creación del lado servidor (después del
@@ -109,7 +112,7 @@ corre el mismo flujo de arriba para cada empresa con ERP, sin usuario. Durante e
 - **Trabajo limitado:** una empresa a la vez y no arranca otra pasados los 120 s (`maxDuration` es 300 s); las que
   quedaron afuera van primero la próxima vez. La sincronización de una empresa no se parte: con ERPNext,
   `pullMasterData` hace una llamada de stock por producto, cada una con `ERP_TIMEOUT_MS` (10 s por defecto).
-- **Sin ERP** (`ERP_PROVIDER` vacío): responde 200 y no sincroniza.
+- **Sin ERP:** las empresas sin ERP configurado se saltean (`skipped_no_erp`); cada una se sincroniza con su ERP.
 
 ## Reglas que protegen el trabajo local
 
@@ -136,7 +139,7 @@ corre el mismo flujo de arriba para cada empresa con ERP, sin usuario. Durante e
   del ERP en los registros importados (SKU, nombre, unidad, lote, vencimiento, cantidad, cliente, fecha) ni borrar
   esos registros. El estado operativo (`status`, ubicación) sigue el flujo normal.
 
-## Depósitos (TRZ-101)
+## Depósitos (TRZ-101 y TRZ-116)
 
 Los depósitos de TrazFlow están en la tabla `warehouses`: `code` (el que usan ubicaciones, pallets y saldos; no
 cambia nunca), `name`, `external_id` (null si se cargó en TrazFlow), `source_system`, `active` y `synced_at`. Únicos
@@ -146,10 +149,23 @@ por `(company_id, code)` y `(company_id, external_id)`. `warehouse_locations`, `
 
 - **Empresas que ya existían:** la migración les crea `DEP-01` ("Depósito principal"). Sus ubicaciones, QR,
   historial y pallets no cambian.
-- **Empresas nuevas:** no reciben un depósito automático. Sin ERP, se cargan en el onboarding (hoy, como las
-  empresas, con un `insert` a mano; ver `supabase/seed.sql`). Con ERP, los trae la primera sincronización.
-- **RLS:** logística y depósito de la empresa leen. Nadie escribe por la API: los del ERP los escribe
-  `erp_sync_apply_warehouses`.
+- **Empresas nuevas:** las que se dan de alta desde la app (TRZ-112) reciben `DEP-01` "Depósito principal",
+  incluso con el alta de depósitos de TRZ-116. Las que se cargan a mano no reciben ninguno (ver
+  `supabase/seeds/001_demo.sql`). Con ERP, la primera sincronización trae los suyos.
+- **Administración (TRZ-116):** desde Ubicaciones → **Administrar depósitos**, logística ve código, nombre,
+  origen, estado y cantidad de ubicaciones. Puede crear depósitos manuales, editarles el nombre y activarlos
+  o desactivarlos. El código no se edita. Antes de desactivar se pide confirmación y la base rechaza la operación
+  si hay pallets `in_warehouse` o `assigned`. El control se coordina con ingresos y reingresos de pallets.
+- **Permisos y ERP:** logística y depósito leen los depósitos de su empresa; solo logística administra los
+  manuales mediante RPC con autorización por empresa. Los campos administrados por ERP son de solo lectura en
+  esta pantalla y los actualiza `erp_sync_apply_warehouses`. Si la empresa tiene proveedor ERP guardado, se
+  oculta el alta manual y la RPC también la rechaza (`TF116`). Onboarding conserva su creación de `DEP-01`.
+- **Limitación transitoria:** si el ERP se configura únicamente con `ERP_ENV_COMPANY_ID` y `ERP_PROVIDER`, la
+  interfaz y la Server Action ocultan o rechazan el alta, pero PostgreSQL no puede leer esas variables. Una llamada
+  directa a la RPC todavía puede crear depósitos hasta registrar el proveedor en la configuración por empresa;
+  su resolución requiere coordinación con la persona responsable de TRZ-112.
+- **Distribución:** logística puede configurar el `layout` físico tanto de depósitos manuales como de depósitos
+  ERP. Los nombres, códigos y estados administrados por el ERP conservan sus restricciones.
 - **Al crear una ubicación o un pallet** se puede indicar el depósito (la app muestra el selector solo si hay más
   de uno activo). Sin indicarlo, la base usa el único depósito activo (`default_warehouse_code`). Errores:
   `TF110` sin depósitos, `TF111` hay varios y no se eligió, `TF112` depósito inactivo, `23503` no existe. El
@@ -393,7 +409,9 @@ Stock. Lo hace la función `update_assigned_pallet_quantity` (migración
   depósito manual sin vínculo (no se adivina); FKs; selección de depósito al crear ubicaciones y pallets; tope por
   depósito; ubicación de otro depósito; RLS por empresa y rol; escrituras directas denegadas.
 - `supabase/tests/trz101_cloud_state_checks.sql`: las migraciones de TRZ-101 y una primera sincronización sobre la
-  réplica de la nube (pasos en su encabezado).
+  réplica de la nube (pasos en su encabezado). Requiere el fixture histórico de TRZ-100 cargado antes de las
+  migraciones correspondientes; no es una prueba autocontenida y falla en una base común sin ese fixture.
+  El procedimiento histórico incluye un reset destructivo: no ejecutarlo sobre una base con datos a preservar.
 - Correr cada uno con `psql -v ON_ERROR_STOP=1 -f …` sobre una base local migrada.
 - `src/lib/erp-sync/*.test.ts` (`npm test`): orden de las llamadas (los remitos antes de `pullMasterData`), líneas
   de orden, traducción de unidades, fallas del ERP (timeout, 401, configuración, contrato, consulta de remitos que

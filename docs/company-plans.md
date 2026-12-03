@@ -14,8 +14,10 @@ y chofer conservan su navegación y no acceden al catálogo comercial.
 - `subscription_plans`: catálogo ordenado, precios enteros en centavos de USD,
   límites de operadores y pallets por mes, impresoras y equipamiento.
 - `company_plans`: una asignación por empresa, enlazada por su `company_id`.
-  La ausencia de fila significa «Sin plan asignado». No se asigna un plan al
-  crear empresas o usuarios.
+  La ausencia de fila significa «Sin plan asignado». Desde TRZ-112, una empresa
+  que se da de alta desde la app elige su plan en el alta (solo Starter o Growth:
+  los de precio publicado) y `create_company_with_manager` lo asigna. Las empresas
+  cargadas a mano (como TrazFlow Demo) siguen sin plan hasta que se les asigne uno.
 - `NULL` en límites significa ilimitado; en precios, cotización a medida.
   La cantidad de impresoras nula se muestra como «No especificado»; cero en
   precios se conserva como cero. La moneda se toma del catálogo (actualmente USD).
@@ -148,7 +150,7 @@ Reglas pendientes de validación del equipo antes del despliegue: logística act
 
 La confirmación explícita acepta los avisos, incluso si se exceden límites o el consumo es incompleto/no disponible. No bloquea operaciones ni modifica usuarios o consumo. La función `change_company_plan` obtiene la empresa desde la sesión, bloquea la asignación y verifica código y `assigned_at` revisados. El registro privado `company_plan_change_requests` distingue reintentos del mismo cambio y evita reaplicar solicitudes antiguas. `assigned_at` cambia solo con una asignación efectiva y no es una fecha de facturación.
 
-Aplicar localmente `20261101100000_trz44_45_plan_changes.sql`; verificar `supabase/tests/trz44_45_plan_changes.sql` (rollback) y `tests/local/plan-changes.spec.ts` mediante `npx playwright test --config playwright.plan-changes.config.ts`. La configuración consulta las credenciales de Supabase local, exige localhost y levanta un servidor aislado en el puerto 3102 sin modificar `.env.local`. Las pruebas crean usuarios y una empresa sintéticos y los eliminan al finalizar; si se interrumpe el proceso, puede requerirse limpieza local de esos fixtures. La migración remota requiere coordinación y autorización independiente.
+Aplicar localmente `20261101100000_trz44_45_plan_changes.sql`; verificar `supabase/tests/trz44_45_plan_changes.sql` (rollback) y `tests/local/plan-changes.spec.ts` mediante `npx playwright test --project=plan-changes`. La configuración consulta las credenciales de Supabase local, exige localhost y levanta un servidor aislado en el puerto 3102 sin modificar `.env.local`. Las pruebas crean usuarios y una empresa sintéticos y los eliminan al finalizar; si se interrumpe el proceso, puede requerirse limpieza local de esos fixtures. La migración remota requiere coordinación y autorización independiente.
 
 ## TRZ-47 a TRZ-50 — Pagos, facturas y cancelación (MVP provisional)
 
@@ -165,4 +167,4 @@ values ('<company_id>', 'starter', 'Starter', '<razón social>', 6900, 'paid', '
 
 **Acceso.** Hasta `access_until` inclusive la operación sigue igual, con un aviso en el dashboard para todos los roles. Desde el día siguiente, `requireUserProfile` envía a `/access-status`, y logística conserva allí sus pagos y facturas. Si `get_company_subscription_access` falla, no se bloquea: una falla de lectura no corta la operación. El corte es de la aplicación, no de RLS: las políticas de las tablas operativas no cambian, así que una llamada directa a la API de Supabase con una sesión válida no queda bloqueada. Las empresas sin cancelación no se ven afectadas, tengan o no pagos.
 
-Aplicar localmente `20261101110000_trz47_50_payments_subscription.sql`; verificar `supabase/tests/trz47_50_payments_subscription.sql` (rollback) y `npx playwright test --config playwright.subscription.config.ts`. La migración remota requiere coordinación y autorización independiente.
+Aplicar localmente `20261101110000_trz47_50_payments_subscription.sql`; verificar `supabase/tests/trz47_50_payments_subscription.sql` (rollback) y `npx playwright test --project=subscription`. La migración remota requiere coordinación y autorización independiente.

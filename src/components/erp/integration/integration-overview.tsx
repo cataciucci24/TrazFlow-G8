@@ -1,13 +1,16 @@
+import Link from "next/link";
+
 import { formatSyncedAt } from "@/components/erp/erp-origin";
-import { IntegrationBadgeView } from "@/components/erp/integration/integration-badge";
 import { getErpClient } from "@/lib/erp";
+import { ERP_OPERATION_LABELS, ERP_OPTIONAL_OPERATIONS, type ErpCapabilities } from "@/lib/erp/types";
 import { checkErpHealth } from "@/lib/erp-integration/health";
-import { overallIntegrationStatus } from "@/lib/erp-integration/status";
+import { integrationStatusCards } from "@/lib/erp-integration/status";
 import type { IntegrationSummary } from "@/lib/erp-integration/types";
 
 /**
- * Estado general + conexión. Componente de servidor asíncrono: va dentro de <Suspense> para que el
- * healthcheck (red hacia el ERP) no bloquee el resto del panel.
+ * Resumen de la integración (TRZ-112): tres tarjetas (Conexión, Sincronización, Reportes al ERP).
+ * Cada tarjeta es un link adonde se resuelve lo que muestra (ver integrationStatusCards). Componente de servidor
+ * asíncrono: va dentro de <Suspense> para que el healthcheck (red hacia el ERP) no bloquee el resto del panel.
  */
 export async function IntegrationOverview({ companyId, summary, staleAfterHours }: {
   companyId: string;
@@ -15,47 +18,51 @@ export async function IntegrationOverview({ companyId, summary, staleAfterHours 
   staleAfterHours: number;
 }) {
   const health = await checkErpHealth({ getClient: () => getErpClient(companyId) });
-  const overall = overallIntegrationStatus({ health, summary, staleAfterHours, now: new Date() });
+  const now = new Date();
+  const cards = integrationStatusCards({ health, summary, staleAfterHours, now, formatDate: formatSyncedAt });
 
   return (
-    <section className="surface space-y-4 p-4 sm:p-5" aria-labelledby="integration-overview-title">
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 id="integration-overview-title" className="text-base font-semibold text-slate-950">Estado de la integración</h2>
-        <IntegrationBadgeView badge={overall.badge} />
-      </div>
-      {overall.reasons.length > 0 ? (
-        <ul className="list-disc space-y-1 pl-5 text-sm text-stone-700">
-          {overall.reasons.map((reason) => <li key={reason}>{reason}</li>)}
-        </ul>
-      ) : <p className="text-sm text-stone-600">Conexión activa, sincronización al día y sin reportes pendientes.</p>}
-      <dl className="detail-fields grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-        <div>
-          <dt className="text-stone-500">Conexión con el ERP</dt>
-          <dd className="font-medium text-slate-950">
-            {health.status === "ok"
-              ? `Activa (${health.provider}, ${health.latencyMs} ms)`
-              : <span className="text-red-700">Sin conexión: {health.message}</span>}
-          </dd>
-          <dd className="text-xs text-stone-500">Verificada {formatSyncedAt(health.checkedAt)}</dd>
-        </div>
-        <div>
-          <dt className="text-stone-500">Última sincronización exitosa</dt>
-          <dd className="font-medium text-slate-950">{summary.lastSuccessAt ? formatSyncedAt(summary.lastSuccessAt) : "Nunca"}</dd>
-          <dd className="text-xs text-stone-500">Se considera desactualizada después de {staleAfterHours} h.</dd>
-        </div>
-        <div>
-          <dt className="text-stone-500">Reportes de despacho</dt>
-          <dd className="font-medium text-slate-950">
-            {summary.sentCount} enviados · {summary.pendingCount + summary.processingCount} en espera · {summary.failedCount} fallidos
-          </dd>
-          {summary.oldestPendingAt ? <dd className="text-xs text-stone-500">El más antiguo en espera es del {formatSyncedAt(summary.oldestPendingAt)}</dd> : null}
-        </div>
-        <div>
-          <dt className="text-stone-500">Despachadas sin reportar</dt>
-          <dd className="font-medium text-slate-950">{summary.unreportedCount}</dd>
-        </div>
-      </dl>
+    <section aria-label="Estado de la integración">
+      <ul className="grid gap-3 md:grid-cols-3">
+        {cards.map((card) => (
+          <li key={card.key}>
+            <Link href={card.href} className={`status-card ${card.tone ? `status-card-${card.tone}` : ""}`}>
+              <span className="status-card-title">{card.label}</span>
+              <span className="status-card-status">{card.value}</span>
+              {card.details.map((detail) => <span key={detail} className="status-card-detail">{detail}</span>)}
+              <span className="status-card-cta">{card.cta} <span aria-hidden="true">→</span></span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {health.status === "ok" && health.capabilities ? <CapabilityList provider={health.provider} capabilities={health.capabilities} /> : null}
     </section>
+  );
+}
+
+/** Qué operaciones opcionales del contrato soporta el ERP conectado (TRZ-121). Lo no soportado queda como "no aplica". */
+function CapabilityList({ provider, capabilities }: { provider: string; capabilities: ErpCapabilities }) {
+  const unsupported = ERP_OPTIONAL_OPERATIONS.filter((operation) => !capabilities[operation]);
+  if (!unsupported.length) return null;
+  return (
+    <details className="surface mt-3 p-4 text-sm">
+      <summary className="cursor-pointer font-semibold text-slate-950">
+        Qué soporta {provider} ({ERP_OPTIONAL_OPERATIONS.length - unsupported.length} de {ERP_OPTIONAL_OPERATIONS.length} operaciones opcionales)
+      </summary>
+      <p className="mt-2 text-stone-600">
+        Siempre se verifica la conexión y se sincronizan depósitos, productos, lotes y stock. Lo que el ERP no soporta no se
+        le envía: queda como «no aplica», sin reintentos.
+      </p>
+      <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+        {ERP_OPTIONAL_OPERATIONS.map((operation) => (
+          <li key={operation} className={capabilities[operation] ? "text-slate-950" : "text-stone-500"}>
+            <span aria-hidden="true">{capabilities[operation] ? "✓" : "—"}</span>{" "}
+            {ERP_OPERATION_LABELS[operation]}
+            <span className="sr-only">{capabilities[operation] ? ": soportada" : ": no aplica"}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 

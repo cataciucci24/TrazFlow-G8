@@ -6,6 +6,9 @@ import {
   ERP_CONTRACT_VERSION,
   ErpError,
   erpErrorCodeFromStatus,
+  unsupportedOperation,
+  type ErpCapabilities,
+  type ErpOptionalOperation,
   type BatchPickingPolicy,
   type DeliveryReportResult,
   type DispatchDocumentStatus,
@@ -168,12 +171,26 @@ export function aggregateOdooQuants(quants: OdooQuant[]): ErpStockBalance[] {
 
 /* ---------- Cliente ---------- */
 
-function unsupported(): ErpError {
-  return new ErpError("config", "Odoo: operación no soportada todavía");
+/** Odoo es de solo lectura (TRZ-113): solo el núcleo obligatorio del contrato. */
+export const ODOO_CAPABILITIES: ErpCapabilities = Object.freeze({
+  dispatchOrders: false,
+  dispatchReport: false,
+  dispatchStatus: false,
+  deliveryReport: false,
+  deliveryAttachments: false,
+  palletScan: false,
+  stockEntry: false,
+  stockImport: false,
+  batchPickingPolicy: false,
+});
+
+function unsupported(operation: ErpOptionalOperation): ErpError {
+  return unsupportedOperation("odoo", operation);
 }
 
 export class OdooClient implements ErpClient {
   readonly provider = "odoo" as const;
+  readonly capabilities = ODOO_CAPABILITIES;
 
   readonly #baseUrl: string;
   readonly #database: string;
@@ -250,40 +267,40 @@ export class OdooClient implements ErpClient {
   }
 
   async pullDispatchOrders(): Promise<ErpDispatchOrder[]> {
-    throw unsupported();
+    throw unsupported("dispatchOrders");
   }
 
   async reportDispatch(): Promise<DispatchReportResult> {
-    throw unsupported();
+    throw unsupported("dispatchReport");
   }
 
   async getDispatchStatus(): Promise<DispatchDocumentStatus> {
-    throw unsupported();
+    throw unsupported("dispatchStatus");
   }
 
   async reportDelivery(): Promise<DeliveryReportResult> {
-    throw unsupported();
+    throw unsupported("deliveryReport");
   }
 
   async attachDeliveryReceipt(): Promise<DeliveryReportResult> {
-    throw unsupported();
+    throw unsupported("deliveryAttachments");
   }
 
-  /** Odoo no expone una regla que TrazFlow lea todavía: se usa el valor por defecto del contrato. */
+  /** Odoo no expone una regla que TrazFlow lea todavía (`batchPickingPolicy: false`): el valor por defecto del contrato. */
   async getBatchPickingPolicy(): Promise<BatchPickingPolicy> {
     return "fifo";
   }
 
   async reportStockEntry(): Promise<DeliveryReportResult> {
-    throw unsupported();
+    throw unsupported("stockEntry");
   }
 
   async reportStockImport(): Promise<DeliveryReportResult> {
-    throw unsupported();
+    throw unsupported("stockImport");
   }
 
   async reportPalletScan(): Promise<DeliveryReportResult> {
-    throw unsupported();
+    throw unsupported("palletScan");
   }
 
   /* ---------- JSON-RPC ---------- */

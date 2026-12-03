@@ -2,9 +2,77 @@
 
 ## Alcance y decisiones
 
+Actualización al 23/11/2026: el modelo vigente es multidepósito y admite el
+reingreso separado de TRZ-24. Las secciones de revisión al final conservan el
+registro histórico; sus menciones a Node y al hallazgo de desasociación no son
+el estado actual. La suite `trz99_dissociate_state.sql` pasó contra la base local
+migrada. Todos los tests unitarios ahora usan Vitest.
+
 > **TRZ-101:** ya no hay un único `DEP-01` fijo: los depósitos están en la tabla `warehouses` y cada ubicación pertenece a uno (FK compuesta). Los UUID, QR e historial no cambiaron. Ver la sección "Depósitos" de [`erp-sync.md`](erp-sync.md).
 
-Un depósito por empresa: `DEP-01`, sin administración de múltiples depósitos ni asignaciones de operadores. Cada ubicación guarda empresa, identificador de depósito, código y coordenadas. Para ampliar a múltiples depósitos se podrá reemplazar el identificador fijo por una relación, conservando los UUID de ubicaciones, QR e historial.
+Una empresa puede tener varios depósitos en `warehouses`; cada ubicación guarda empresa, código de depósito, código propio y coordenadas. La relación con el depósito se valida por empresa. `DEP-01` es el código inicial de empresas existentes, no una restricción del modelo. TRZ-116 incorpora la administración de depósitos; TRZ-115 agrega la distribución configurable descrita a continuación.
+
+## Distribución configurable y generación (TRZ-115)
+
+Cada depósito tiene su propia plantilla `warehouses.layout`: un array JSONB ordenado de uno a cuatro objetos con `label` no vacío. Los niveles se guardan, en orden, en las columnas existentes `aisle`, `rack`, `level` y `position`; `aisle` es obligatorio y los niveles que no se usan son NULL. Se reutilizaron estas columnas para conservar los UUID, códigos, referencias de pallets, QR `TRZLOC:<uuid>` e historial existentes. Este documento describe la implementación; no registra una aprobación arquitectónica del equipo ni reemplaza un ADR.
+
+La distribución inicial es Pasillo → Estantería → Nivel → Posición. En **Depósitos → Configurar distribución** Logística puede editar las etiquetas o aplicar los presets **Estanterías** y **Almacenamiento en piso** (Sector → Hilera → Posición). Si ya existen ubicaciones, se permite cambiar etiquetas pero no la cantidad de niveles; la base también protege esta regla frente a operaciones concurrentes. Los depósitos de origen ERP permiten configurar su distribución física; sus datos administrados por ERP conservan las restricciones de TRZ-116.
+
+En **Ubicaciones**, el alta individual presenta solo los niveles del depósito elegido y comprueba coordenadas obligatorias y sobrantes. `logistics_manager` y `warehouse_operator` activos pueden crear individualmente; solo Logística puede generar en masa y configurar layouts. El operador conserva consulta, asignación y movimiento de pallets. Los permisos y las referencias se limitan a la empresa; no se admiten altas en depósitos inactivos. La creación individual y la desactivación se serializan con un bloqueo del depósito.
+
+La generación masiva acepta rangos de una letra A–Z o números ascendentes, conserva ceros iniciales, muestra cantidad y ejemplos y solicita confirmación. La acción y la RPC limitan cada operación a 2.000 combinaciones. La RPC transaccional bloquea el depósito y valida su estado y layout; cuenta por separado ubicaciones creadas, coordenadas existentes omitidas y códigos en conflicto rechazados. Los errores inesperados revierten la operación. Los códigos son únicos por empresa y las coordenadas por empresa y depósito, con NULL tratados como iguales.
+
+El catálogo, el selector de destino y la etiqueta QR muestran las coordenadas con los nombres configurados y sin niveles inexistentes. La barra fija permite navegar por las secciones disponibles según el rol; los selectores buscan sin distinguir mayúsculas ni acentos por depósito, pallet o ubicación. El rendimiento de esos selectores con miles de coincidencias todavía no fue medido. La validación de carga conserva la referencia `depósito / código` y muestra debajo las coordenadas con las etiquetas del depósito; si falta el layout conserva la referencia sin inventar etiquetas, y si no hay ubicación indica «Sin ubicación». Inventario conserva la referencia estable sin mostrar etiquetas personalizadas.
+
+**Consultas de Ubicaciones:** la configuración local de Supabase fija `max_rows = 1000`. Para evitar el truncamiento, esta pantalla consulta ubicaciones y pallets por páginas de 500 filas, con orden por código o QR y UUID como desempate. Si falla una página, se informa el error sin presentar una lista incompleta como resultado completo. En una base local aislada se verificaron 1.000, 1.001 y 2.000 ubicaciones sin omisiones ni duplicados en datos estables. La consulta compartida de pallets usada por otras pantallas no se modificó y conserva su límite; corresponde coordinar cualquier cambio con su responsable. Las páginas no forman una instantánea única: cambios simultáneos durante la lectura pueden alterar el conjunto obtenido. Además, la pantalla carga todas las filas y aún no se midió su rendimiento con miles de coincidencias.
+
+Verificaciones locales registradas: los bloques A, B y B.2 pasaron las pruebas manuales informadas por el equipo; Vitest, typecheck y ESLint pasaron en la revisión del último commit. Las suites SQL `trz115_warehouse_layout.sql`, `trz115_layout_erp.sql` y `trz115_generate_locations.sql`, junto con TRZ-96 y TRZ-101, se ejecutaron contra PostgreSQL local. La prueba de concurrencia `trz115_location_active_concurrency.ps1` cubrió ambos órdenes en una base aislada. La lectura física con cámara y una medición de rendimiento no están acreditadas por estas pruebas. `trz101_cloud_state_checks.sql` necesita el fixture histórico de TRZ-100 previo a las migraciones y no se considera aprobado sin ese entorno; su procedimiento histórico incluye reset destructivo y no debe ejecutarse sobre datos a preservar.
+
+La adaptación de validación de carga se probó manualmente con dos pallets en depósitos de distinta distribución. La integración ERP utilizada en las pruebas fue simulada; no acredita una integración con un ERP real.
+
+## Capacidad y sugerencia de ubicación (TRZ-67)
+
+TRZ-67 ayuda al operador a ubicar un pallet físicamente presente que todavía no tiene ubicación, incluidos los reingresos elegibles. La sugerencia se presenta en «Asignar o cambiar ubicación» y respeta la empresa y el depósito activo del pallet. Los movimientos de pallets ya ubicados conservan el flujo existente y no generan una sugerencia de recepción.
+
+### Configuración y ocupación
+
+- La capacidad es opcional, se expresa en cantidad máxima de pallets y debe ser un entero positivo. `NULL` significa que no se configuró: no significa capacidad infinita ni confirma que exista espacio físico.
+- Logística puede definirla al crear una ubicación, editarla o quitarla, tanto en depósitos manuales como ERP. El operador conserva el alta individual sin capacidad y puede consultar ocupación y mover pallets. La base restringe la configuración de capacidad a Logística de la misma empresa; la edición comprueba el valor anterior para detectar cambios concurrentes.
+- En la generación masiva, Logística puede indicar una capacidad común para las ubicaciones nuevas. Las ubicaciones omitidas por coordenadas duplicadas conservan su capacidad. Se mantiene el límite de 2.000 combinaciones de TRZ-115.
+- Se cuentan solo pallets `in_warehouse` o `assigned` cuyo `current_location_id` corresponde a la ubicación. El mapa se calcula con los pallets paginados de la pantalla, sin una consulta por ubicación ni contador persistido.
+- Con capacidad conocida: vacía es 0; disponible es mayor a 0% y menor a 80%; casi completa va de 80% a menos de 100%; completa es 100%; excedida es más de 100%. Se muestra el porcentaje real y la barra se limita visualmente al 100%. Sin capacidad se muestra la cantidad, sin porcentaje ni barra.
+- La capacidad es **orientativa, no restrictiva**. Puede reducirse por debajo de la ocupación con advertencia y confirmación, sin cambiar pallets ni historial. Seleccionar manualmente una ubicación completa o excedida muestra una advertencia, pero no bloquea un movimiento válido.
+
+### Sugerencia y confirmación
+
+Entre las ubicaciones del mismo depósito y empresa, se priorizan las que tienen capacidad conocida y espacio, por menor porcentaje de ocupación; el código y luego el UUID resuelven empates. Las ubicaciones completas o excedidas no se sugieren. Si no hay candidatas conocidas disponibles, se propone una sin capacidad configurada con la menor cantidad de pallets, advirtiendo que debe comprobarse físicamente el espacio; los empates usan el mismo orden. Si todas tienen capacidad conocida y están completas, o el depósito no tiene ubicaciones, se informa que no hay sugerencia.
+
+Aceptar solo selecciona el destino: el operador puede elegir otro y debe confirmar para ejecutar la asignación existente. Actualizar datos recalcula la sugerencia y conserva una selección manual válida. La recomendación **no reserva espacio** y la ocupación puede quedar desactualizada por operaciones simultáneas; debe actualizarse y verificarse antes de decidir. No se modificó `assign_pallet_location` ni se agregaron reservas o bloqueos por capacidad.
+
+### Migraciones, verificación y límites
+
+Después de las migraciones de TRZ-115 se incorporan `20261128100000_trz67_location_capacity.sql` (columna, restricciones y operaciones autorizadas) y `20261128110000_trz67_capacity_not_found_http.sql` (respuesta HTTP equivalente para ubicación inexistente o de otra empresa). Las ubicaciones previas conservan sus identificadores, códigos, QR, relaciones e historial; inicialmente su capacidad es `NULL`.
+
+Se realizaron nueve pruebas manuales del bloque de capacidad y nueve del bloque de sugerencias, incluyendo generación, permisos, selección alternativa y actualización entre sesiones. Las pruebas automatizadas cubren validaciones, ocupación, sugerencias, permisos y concurrencia. Las pruebas de escaneo son simuladas: **la lectura física de QR no fue validada**. Las pruebas con ERP simulado no sustituyen una integración ERP real. La aprobación formal del equipo sobre las decisiones de capacidad continúa pendiente.
+
+En la revisión final se ejecutaron typecheck, ESLint y el control de migraciones; Vitest informó 755 pruebas aprobadas y 10 omitidas. En una base aislada aprobaron las suites SQL de capacidad, TRZ-96, TRZ-101, TRZ-115 y TRZ-116, además de dos escenarios de concurrencia de TRZ-67. La prueba de la interfaz verifica que se pueda enviar un movimiento hacia una ubicación completa o excedida; usa una acción simulada y no reemplaza una prueba física. El test histórico `trz101_cloud_state_checks.sql` sigue condicionado por la ausencia de su fixture histórico y no se considera aprobado.
+
+Las pruebas E2E con fixtures HTTP locales aprobaron 23 casos del dashboard y 2 de pallets mixtos; los 11 tests unitarios del fixture también aprobaron. La primera ejecución del dashboard falló porque faltaba el navegador correspondiente a Playwright; tras instalarlo, la repetición aprobó los 23 casos.
+
+### Seed local de demostración TRZ-115
+
+`supabase/seeds/trz115_warehouse_demo.sql` crea la empresa independiente **Demo distribuciones TRZ-115** y dos cuentas exclusivamente de prueba local, ambas con contraseña `test1234`:
+
+- Logística: `logistica.trz115@trazflow.test`.
+- Depósito: `deposito.trz115@trazflow.test`.
+
+El depósito `EST-01` tiene cuatro niveles y la ubicación `EST-A-01-01-01` (A / 01 / 01 / 01); `PISO-01` tiene Sector, Hilera y Posición y la ubicación `PISO-B-02-03` (B / 02 / 03). Cada uno tiene un pallet ubicado. Sus QR de pallet se generan al crear los registros; la asignación utiliza `assign_pallet_location` y registra movimiento y evento de trazabilidad. El seed no crea una orden para validación de carga.
+
+La configuración existente incluye `./seeds/*.sql`: en un entorno local aislado, con todas las migraciones aplicadas, el orden es `001_demo.sql`, `trz115_warehouse_demo.sql` y `trz71_driver_vehicles.sql`. Para ejecutarlo individualmente en una base local aislada ya migrada, usar `psql -v ON_ERROR_STOP=1 -f supabase/seeds/trz115_warehouse_demo.sql` con una conexión explícita a esa base. No ejecutar reset sobre bases con datos ni aplicar el seed en remoto. El script verifica colisiones y aborta toda la transacción si ya existen sus identificadores o cuentas; no sobrescribe registros y no está diseñado para reejecutarse sobre la misma demo.
+
+Para mostrar la demo, iniciar sesión con la cuenta de Logística, abrir **Depósitos** y consultar las distribuciones de `EST-01` y `PISO-01`; en **Ubicaciones**, buscar sus códigos y consultar los pallets. Con la cuenta de Depósito se pueden consultar y mover los pallets según los permisos vigentes.
+
+La compatibilidad y el orden de los tres seeds se probaron en una base aislada creada a partir de un esquema local, excluyendo cron, realtime y privilegios; además se verificaron permisos en otra base aislada con políticas existentes. Esto no reemplaza una instalación completa desde cero con todas las migraciones ni prueba lectura física de QR.
 
 - Depósito y Logística pueden crear y consultar ubicaciones. Solo `warehouse_operator` activo registra movimientos; Logística consulta el historial. Choferes no acceden al catálogo.
 - Se reutilizan `movements` y `traceability_events`: no se crea `pallet_location_events`.
@@ -12,7 +80,7 @@ Un depósito por empresa: `DEP-01`, sin administración de múltiples depósitos
 - Códigos únicos por empresa, normalizados a mayúsculas desde la aplicación. Coordenadas también únicas. No hay edición ni eliminación de ubicaciones: etiquetas y referencias permanecen estables.
 - QR: `TRZLOC:<uuid>`. El lector también acepta el código de ubicación. El catálogo muestra código legible, depósito y coordenadas; permite impresión desde el navegador.
 - Pallets existentes no requieren migración de datos ni ERP: su texto histórico se conserva hasta la primera asignación explícita.
-- Se admiten `in_warehouse` y `assigned`, estados del flujo existente anteriores al despacho. `in_transit` y estados de entrega se rechazan. El trigger de salida elimina la referencia física activa cuando se confirma el despacho; conserva el texto que escribe el flujo de despacho/entrega y todos los eventos anteriores. No implementa reingresos o devoluciones.
+- Se admiten `in_warehouse` y `assigned`, estados anteriores al despacho. `in_transit` y estados de entrega se rechazan. El trigger de salida elimina la referencia física activa al confirmar el despacho y conserva el historial. El reingreso es un flujo separado de Logística (TRZ-24): devuelve el pallet entregado a `in_warehouse` con motivo auditado; después puede ubicarse otra vez. Ver [pallets y reingreso](persona3-pallets.md).
 - RPC atómica: bloquea la fila con `FOR UPDATE`, compara la ubicación esperada por el cliente, valida empresa/rol/estado y escribe ubicación, movimiento y evento. Una confirmación obsoleta devuelve conflicto; requiere actualizar la pantalla. Reasignar al mismo lugar no genera eventos.
 - Se retira la edición de ubicación libre del formulario general y su privilegio UPDATE directo. Las escrituras normales de lote, cantidad y asociación de órdenes conservan sus columnas autorizadas.
 

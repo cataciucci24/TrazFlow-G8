@@ -1,13 +1,16 @@
 # Contrato ERP — TrazFlow ↔ ERP (US-ERP-02 / TRZ-92)
 
-> Versión del contrato: **1** (`ERP_CONTRACT_VERSION` en `src/lib/erp/types.ts`). TRZ-100 le sumó la operación
+> Versión del contrato: **2**, con lectura y replay de eventos **1 y 2** (`ERP_CONTRACT_VERSION` en `src/lib/erp/types.ts`).
+> TRZ-111 publica despacho por ítem, scan/unscan completo y diferencias de contenido; ver [`erp-contract-mixtos.md`](erp-contract-mixtos.md).
+> Historia de v1: TRZ-100 le sumó la operación
 > `getDispatchStatus` (§5.2) como **extensión aditiva**: no cambia ningún payload existente, así que la versión
 > sigue en 1. `contractVersion` versiona la forma de los payloads, y esta operación no agrega campos a ninguno.
 > TRZ-101 le sumó `warehouses` a `pullMasterData` (§4.1). Es un campo nuevo, obligatorio en la respuesta; quedó
 > en la versión 1 porque los dos proveedores (mock y ERPNext) son de TrazFlow y se actualizaron juntos: no hay un
 > ERP externo que mande payloads v1 sin el campo.
-> Implementación: `src/lib/erp/`. Proveedores: `mock` (por defecto), `erpnext` (ERPNext/Frappe v15) y `odoo`
+> Implementación: `src/lib/erp/`. Proveedores: `mock` (por defecto), `erpnext` (imagen de demo: v16.52.1) y `odoo`
 > (Odoo 19 Community, solo lectura; TRZ-113, §10).
+
 >
 > Reemplaza a la propuesta anterior de US-C1 (Odoo + Edge Function), que se eliminó; queda en el historial de git.
 
@@ -21,14 +24,15 @@
   conoce URLs, doctypes ni detalles del mock.
 - **Solo servidor.** Las credenciales viven en variables de entorno del servidor; los módulos con entorno o red
   importan `server-only`, así que importarlos desde un componente cliente rompe el build.
-- **Adapter intercambiable.** Cuando Softplan confirme API, archivos o webhooks, se agrega `softplan-client.ts` que
-  implemente `ErpClient` y una opción más en `ERP_PROVIDER`. Pantallas y lógica de negocio no cambian.
+- **Adapter intercambiable.** Mock, ERPNext y Odoo implementan `ErpClient`. Odoo por ahora solo admite lectura.
+  Pantallas y lógica de negocio consumen el contrato; los métodos no soportados fallan explícitamente.
 
 ## 2. Configuración
 
 | Variable | Obligatoria | Valores | Descripción |
 |---|---|---|---|
-| `ERP_PROVIDER` | No | `mock` (defecto) \| `erpnext` \| `odoo` | Proveedor. El deploy en Vercel usa `mock`: un ERPNext local no es alcanzable desde ahí. |
+| `ERP_PROVIDER` | No | `mock` (defecto del cliente) \| `erpnext` \| `odoo` | La integración se habilita solo al definirlo explícitamente. Para Vercel el ERP debe ser accesible desde el servidor desplegado; ver `erpnext-deploy.md`. |
+
 | `ERP_MOCK_SCENARIO` | No | `ok` (defecto) \| `timeout` \| `unauthorized` \| `validation` \| `server_error` | Falla permanente que simula el mock (§6). |
 | `ERP_MOCK_DISPATCH_STATUS` | No | `confirmed` (defecto) \| `draft` | Solo mock: qué responde `getDispatchStatus` (§7). |
 | `ERP_BASE_URL` | Con `erpnext` u `odoo` | URL http(s) | Raíz de la instancia, p. ej. `http://localhost:8080` (ERPNext) o `http://localhost:8069` (Odoo). |
@@ -138,7 +142,10 @@ informa en el reporte.
 
 ## 5. TrazFlow → ERP: `reportDispatch`
 
-Un reporte **por orden despachada**, con una línea por pallet que salió físicamente.
+Un reporte **por orden despachada**, con una línea por ítem del pallet que salió físicamente. Un pallet monolote conserva una sola línea.
+
+> **Contrato v2 (TRZ-111, pallets mixtos):** una línea por ítem del pallet, scan/unscan con `items` y
+> `content_mismatch` en la entrega. Ver [`erp-contract-mixtos.md`](erp-contract-mixtos.md). Los adaptadores aceptan v1 y v2.
 
 ```json
 {
@@ -254,6 +261,37 @@ panel de integración.
 | `invalid_response` | — | No | La respuesta no respeta el contrato. | Requiere atención. |
 | `config` | — | No | Falta o es inválida la configuración. | Requiere atención. |
 | `not_ready` | — | Sí | Falta algo previo en el ERP (la entrega llegó antes que el remito del despacho). | Reintento con backoff. |
+| `unsupported` | — | No | El ERP conectado no soporta la operación (TRZ-121, ver §6.1). | No se llama al ERP: queda `failed` como «no aplica», sin reintentos. |
+
+### 6.1 Capacidades (TRZ-121)
+
+El núcleo obligatorio de todo adaptador es `healthcheck` + `pullMasterData`. El resto de las operaciones son
+opcionales y cada adaptador las declara en `ErpClient.capabilities` (`ErpCapabilities` en `types.ts`):
+
+| Capacidad | Operación | ERPNext | Mock | Odoo |
+|---|---|---|---|---|
+| `dispatchOrders` | `pullDispatchOrders` | ✓ | ✓ | — |
+| `dispatchReport` | `reportDispatch` | ✓ | ✓ | — |
+| `dispatchStatus` | `getDispatchStatus` | ✓ | ✓ | — |
+| `deliveryReport` | `reportDelivery` | ✓ | ✓ | — |
+| `deliveryAttachments` | `attachDeliveryReceipt` | ✓ | ✓ | — |
+| `palletScan` | `reportPalletScan` | ✓ | ✓ | — |
+| `stockEntry` | `reportStockEntry` | ✓ | ✓ | — |
+| `stockImport` | `reportStockImport` | ✓ | ✓ | — |
+| `batchPickingPolicy` | `getBatchPickingPolicy` | ✓ | ✓ | — |
+
+Qué hace la app con lo que no está soportado:
+
+- **Outbox:** no llama al ERP. El evento se cierra como `failed` con código `unsupported` («no aplica»), sin
+  reintentos, y queda registrado en el log como `not_applicable`.
+- **Sincronización:** trae solo los maestros. No pide órdenes ni consulta remitos, y no pisa la regla de salida de
+  lotes de la empresa. La corrida termina como `success`, no como parcial.
+- **Panel de integración:** la tarjeta Conexión resume cuántas operaciones soporta el ERP conectado, y el detalle
+  «Qué soporta» las lista.
+- **Adaptadores:** si igual se llama a una operación no soportada, falla con `ErpError("unsupported")`.
+
+Un adaptador sin `capabilities` declaradas se trata como completo, por compatibilidad. No hizo falta migración: el
+código de error es texto libre (`last_error_code`).
 
 ## 7. Mock (`ERP_PROVIDER=mock`)
 
@@ -270,7 +308,7 @@ panel de integración.
   pallets trabados en local. Con `ERP_MOCK_DISPATCH_STATUS=draft` responde `draft`, para probar en local que los
   pallets despachados siguen contando contra el saldo (no vuelven al disponible de "Armar pallet") hasta que el
   remito se confirma.
-- Fallas permanentes con `ERP_MOCK_SCENARIO` (`validation` solo afecta a `reportDispatch`).
+- Fallas permanentes con `ERP_MOCK_SCENARIO` (`validation` afecta a las operaciones de escritura).
 - En tests: `new MockErpClient({ failures: ["timeout", "server_error"] })` falla una vez por cada elemento y después
   responde bien, para probar reintentos; `fixtures` y `now` se pueden inyectar.
 - Valida como un ERP real: orden inexistente o cerrada, producto inexistente, lote de otro producto o línea de otra
@@ -298,9 +336,11 @@ Decisiones y requisitos de la instancia:
 
 - **Remito en borrador.** TrazFlow no submitea el Delivery Note: el submit es lo que mueve stock en ERPNext y queda
   del lado del ERP. TrazFlow solo informa qué lote y pallet salieron, y después pregunta si ya se confirmó (§5.2).
-- **No verificado contra una instancia real** (no hay una publicada): el filtro de `Delivery Note` por un campo
+- **Lectura de estados del remito aún no verificada contra la instancia real**: el filtro de `Delivery Note` por un campo
   personalizado sin filtrar `docstatus` y la lectura de `docstatus` en el listado se probaron solo con respuestas
-  simuladas en `erpnext-client.test.ts`. Con el usuario de API hay que poder leer remitos anulados.
+  simuladas en `erpnext-client.test.ts`. Existe una instancia pública en Oracle con HTTPS;
+  se verificaron salud, datos maestros y órdenes, sin generar despachos para esta prueba.
+  Con el usuario de API hay que poder leer remitos anulados.
 - **Campos personalizados** (Customize Form), necesarios para idempotencia y trazabilidad:
   - `Delivery Note.trazflow_idempotency_key` — Data, **Unique**. ERPNext no tiene idempotency key nativa: el
     adaptador busca por este campo antes de crear, y si dos envíos simultáneos chocan, el índice único rechaza el
@@ -336,11 +376,35 @@ Decisiones y requisitos de la instancia:
 - `server-boundary.test.ts`: los módulos con entorno o red importan `server-only`, ninguna variable ERP usa
   `NEXT_PUBLIC_` y ningún componente `"use client"` importa algo más que tipos del ERP.
 
-En tests no hay bundler de Next: `scripts/test-server-only.mjs` resuelve `server-only` a un módulo vacío.
+Vitest resuelve `server-only` a un módulo vacío mediante un alias exclusivo de tests.
 
 ## Importación de stock (USH1)
 
 `reportStockImport(entry: StockImportReport)` es aditiva al contrato v1. Cada fila de la planilla se envía por el outbox con la clave `stock-import:{importación}:{fila}`. El proveedor crea el producto y el lote si faltan y deja el stock en un documento en borrador; nunca lo confirma. Ver [`stock-import.md`](stock-import.md).
+
+## Tests de contrato (TRZ-114)
+
+`npx vitest run src/lib/erp/contract.test.ts` ejecuta `runErpClientContract`
+(`src/lib/erp/contract-suite.ts`) contra el mock, ERPNext y Odoo. No usa credenciales ni
+servidores reales: ERPNext recibe un fetch con documentos y persistencia simulada
+basados en `MOCK_ERP_FIXTURES`. La suite comparte todas las aserciones.
+
+Cubre versión, referencias entre entidades, fechas ISO reales, unidades traducibles,
+ids estables, catálogo completo de depósitos con updatedSince, salud, errores
+401/403/timeout/red, ausencia de secretos en mensajes e idempotencia de despacho,
+movimiento y escaneo. Una entrega anterior al despacho devuelve not_ready en ambos
+adaptadores. El mock no simula transporte ni un HTTP 403 separado: esos dos casos
+figuran como omitidos con motivo. Odoo ejecuta los casos de lectura y errores; las cuatro operaciones de escritura no soportadas aparecen omitidas con motivo.
+
+Para sumar un adaptador, invocar la suite con una fábrica que cree estado nuevo,
+fábricas de fallos en `options.errors` y secretos sintéticos que no deban aparecer
+en errores. Las capacidades no soportadas se declaran con una explicación en
+`options.supports`; el motivo aparece en el nombre del test omitido. No importar
+la suite desde producción. Cuando cambie el contrato, ampliar los casos comunes.
+
+Prueba de sensibilidad realizada: se cambió temporalmente el mapeo de vencimiento
+de ERPNext a `31/12/2027`; el caso de fechas falló. Se restauró el mapeo antes de
+continuar. Esto demuestra que la suite detecta una regresión de formato.
 
 ## 10. Odoo (`ERP_PROVIDER=odoo`, TRZ-113)
 
@@ -349,6 +413,7 @@ con `ErpError` de código `config` ("Odoo: operación no soportada todavía") si
 `getBatchPickingPolicy` responde `fifo`. Verificado contra **Odoo 19.0 Community** (imagen oficial `odoo:19.0`) con
 los módulos Inventario (`stock`) y Fechas de vencimiento (`product_expiry`). Cómo levantarlo y cargar datos:
 [`odoo-deploy.md`](odoo-deploy.md).
+Dónde encaja cada adaptador en el módulo: [componentes del módulo ERP](arquitectura-erp-componentes.md) (TRZ-125).
 
 **API.** JSON-RPC externa: `POST {ERP_BASE_URL}/jsonrpc`. `common.authenticate(db, usuario, api_key, {})` devuelve el
 uid (o `false`) y cada lectura es `object.execute_kw(db, uid, api_key, modelo, "search_read", …)`, de a 500 registros

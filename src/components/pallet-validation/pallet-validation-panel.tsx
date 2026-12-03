@@ -1,5 +1,10 @@
 "use client";
 
+import { ObservedContentForm } from "@/components/pallets/observed-content-form";
+import { PalletContentList } from "@/components/pallets/content-list";
+import { Modal } from "@/components/ui/modal";
+import type { ObservedPalletItem } from "@/lib/pallets/item-input";
+
 import { Badge, EmptyState, InlineAlert, OperationProgress } from "@/components/ui/design-system";
 import { ScanButton } from "@/components/ui/scan-button";
 
@@ -9,7 +14,9 @@ import { QrScanner } from "@/components/pallet-validation/qr-scanner";
 import { PalletScanDetails } from "@/components/pallets/pallet-scan-details";
 import { validatePallet } from "@/lib/pallet-validation/actions";
 import { latestScans } from "@/lib/pallet-validation/scan-history";
-import { formatPalletLocation, sortByLocation } from "@/lib/locations/format";
+import { sortByLocation } from "@/lib/locations/format";
+import { ValidationLocation } from "@/components/locations/validation-location";
+import type { WarehouseLayout } from "@/lib/warehouses/layout";
 import type {
   OrderDispatchDiscrepancy,
   OrderPalletValidation,
@@ -20,18 +27,17 @@ import type { ScanHistoryItem } from "@/lib/scans/queries";
 type PendingOrder = "location" | "original";
 
 /** Fila de un pallet de la orden: código, producto y dónde buscarlo (TRZ-105). */
-function PalletRow({ pallet }: { pallet: OrderPalletValidation }) {
+function PalletRow({ pallet, layouts }: { pallet: OrderPalletValidation; layouts: Record<string, WarehouseLayout> }) {
   return (
     <li className="flex gap-3 py-3 text-sm">
       <span aria-hidden="true" className={`mt-1 size-2.5 shrink-0 rounded-full ${pallet.validatedAt ? "bg-emerald-600" : "border border-slate-300 bg-white"}`} />
       <div className="min-w-0 flex-1">
         <p className="break-all font-mono font-semibold text-slate-950">{pallet.qrCode}</p>
+        {pallet.contents && pallet.contents.length > 1 && <PalletContentList items={pallet.contents} />}
         <p className="text-stone-500">
           {pallet.productName} ({pallet.productSku}) · Lote {pallet.batchNumber}
         </p>
-        <p className={`mt-0.5 break-all font-mono text-xs ${pallet.location ? "font-semibold text-slate-700" : "text-stone-400"}`}>
-          <span className="sr-only">Ubicación: </span>{formatPalletLocation(pallet.location)}
-        </p>
+        <ValidationLocation location={pallet.location} layouts={layouts} />
       </div>
       <span className="shrink-0 text-xs text-slate-500">
         {pallet.validatedAt ? "Validado" : "Pendiente"}
@@ -42,6 +48,7 @@ function PalletRow({ pallet }: { pallet: OrderPalletValidation }) {
 
 type PalletValidationPanelProps = {
   orderId: string;
+  layouts: Record<string, WarehouseLayout>;
   pallets: OrderPalletValidation[];
   dispatchDiscrepancies: OrderDispatchDiscrepancy[];
   initialScanHistory: ScanHistoryItem[];
@@ -49,10 +56,12 @@ type PalletValidationPanelProps = {
 
 export function PalletValidationPanel({
   orderId,
+  layouts,
   pallets,
   dispatchDiscrepancies,
   initialScanHistory,
 }: PalletValidationPanelProps) {
+  const [observing, setObserving] = useState<OrderPalletValidation | null>(null);
   const scanLocked = useRef(false);
   const [submissionError, setSubmissionError] = useState<string | null>(null);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
@@ -82,7 +91,9 @@ export function PalletValidationPanel({
   const history = latestScans(scanHistory, initialScanHistory, new Set(missingPallets.map((pallet) => pallet.qrCode)));
 
   const handleScan = useCallback(
-    (qrCode: string) => {
+    (qrCode: string, items?: ObservedPalletItem[]) => {
+      const expected = pallets.find((pallet) => pallet.qrCode === qrCode.trim());
+      if (items === undefined && expected?.contents?.length) { setObserving(expected); setIsScannerOpen(false); return; }
       if (scanLocked.current) return;
       scanLocked.current = true;
       setSubmissionError(null);
@@ -90,9 +101,10 @@ export function PalletValidationPanel({
       setScannedCode(null);
       startTransition(async () => {
         try {
-          const validationResult = await validatePallet(orderId, qrCode);
+          const validationResult = await validatePallet(orderId, qrCode, items);
 
           setResult(validationResult);
+          setObserving(null);
           setScannedCode(qrCode.trim());
           setScanHistory((current) => [{
             code: qrCode,
@@ -115,7 +127,7 @@ export function PalletValidationPanel({
         }
       });
     },
-    [orderId],
+    [orderId, pallets],
   );
 
   const isSuccess = result?.outcome === "validated";
@@ -130,6 +142,12 @@ export function PalletValidationPanel({
 
   return (
     <div className="list-content space-y-5">
+      {dispatchDiscrepancies.some((item) => item.type === "content_mismatch") && <InlineAlert variant="danger">Hay diferencias por ítem pendientes de corregir. Compará producto, lote y cantidad, y volvé a validar el pallet.</InlineAlert>}
+      <Modal open={Boolean(observing)} onClose={() => { if (!isPending) setObserving(null); }} title="Validar contenido del pallet" busy={isPending}>
+        {observing && <><p className="font-mono">{observing.qrCode}</p><PalletContentList items={observing.contents ?? []} />
+          <ObservedContentForm key={observing.id} pending={isPending} expected={(observing.contents ?? []).map((item) => ({ productSku: item.productSku, batchNumber: item.batchNumber, quantity: item.quantity }))}
+            onConfirm={(items) => handleScan(observing.qrCode, items)} /></>}
+      </Modal>
       <div className="grid gap-8 lg:grid-cols-[350px_minmax(0,1fr)]">
         <div className="space-y-3">
           <ScanButton
@@ -207,7 +225,7 @@ export function PalletValidationPanel({
                 </div>
               </div>
               <ul className="operation-list">
-                {sortedMissingPallets.map((pallet) => <PalletRow key={pallet.id} pallet={pallet} />)}
+                {sortedMissingPallets.map((pallet) => <PalletRow key={pallet.id} pallet={pallet} layouts={layouts} />)}
               </ul>
             </section>
           )}
@@ -215,7 +233,7 @@ export function PalletValidationPanel({
             <section aria-labelledby="validated-pallets-title" className="space-y-3">
               <h3 id="validated-pallets-title" className="text-xs font-bold tracking-[0.1em] text-stone-500">VALIDADOS ({validatedPallets.length})</h3>
               <ul className="operation-list">
-                {validatedPallets.map((pallet) => <PalletRow key={pallet.id} pallet={pallet} />)}
+              {validatedPallets.map((pallet) => <PalletRow key={pallet.id} pallet={pallet} layouts={layouts} />)}
               </ul>
             </section>
           )}

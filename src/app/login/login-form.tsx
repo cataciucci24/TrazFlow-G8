@@ -3,18 +3,24 @@
 import { InlineAlert } from "@/components/ui/design-system";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/client";
+import { readAuthState, safeDestination } from "@/lib/auth/mfa";
+import { EmailOtpForm } from "@/app/login/email-otp-form";
 
 /** Inicia sesión en el navegador para que Supabase persista la cookie de sesión. */
-export function LoginForm() {
+export function LoginForm({ next }: { next?: string }) {
   const router = useRouter();
   const submitLocked = useRef(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
+  const [emailOtp, setEmailOtp] = useState(false);
+
+  if (emailOtp) return <EmailOtpForm next={next} onBack={() => setEmailOtp(false)} />;
 
   async function handleSubmit(formData: FormData) {
     if (submitLocked.current) return;
@@ -40,7 +46,10 @@ export function LoginForm() {
         return;
       }
 
-      router.replace("/complete-registration");
+      const state = await readAuthState(supabase);
+      if (!state) throw new Error("Sesión no disponible");
+      const destination = safeDestination(next);
+      router.replace(state.requiresMfa ? `/auth/verify?next=${encodeURIComponent(destination)}` : destination);
       router.refresh();
     } catch {
       setError("No se pudo ingresar. Revisá tu conexión e intentá nuevamente.");
@@ -91,12 +100,18 @@ export function LoginForm() {
             className="form-control mt-1"
           />
         </div>
+        <p className="mt-2 text-right text-sm">
+          <Link href="/forgot-password" className="font-semibold underline underline-offset-2">¿Olvidaste tu contraseña?</Link>
+        </p>
       </div>
 
       {error && <InlineAlert variant="danger">{error}</InlineAlert>}
 
       <button type="submit" className="button-primary w-full" disabled={isPending} aria-busy={isPending}>
         {isPending ? "Ingresando…" : "Ingresar"}
+      </button>
+      <button type="button" className="w-full text-sm font-semibold underline underline-offset-2" disabled={isPending} onClick={() => setEmailOtp(true)}>
+        Ingresar con código por correo
       </button>
     </form>
   );

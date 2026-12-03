@@ -6,6 +6,7 @@ import type { MockDispatchStatus, MockScenario } from "./mock-scenarios.ts";
 import {
   ERP_CONTRACT_VERSION,
   ErpError,
+  FULL_ERP_CAPABILITIES,
   type BatchPickingPolicy,
   type DeliveryReceipt,
   type DeliveryReport,
@@ -17,6 +18,7 @@ import {
   type ErpHealth,
   type ErpMasterData,
   type ErpPullOptions,
+  type PalletItem,
   type PalletScanReport,
   type StockEntryReport,
   type StockImportReport,
@@ -30,6 +32,7 @@ import {
   assertValidPalletScanReport,
   assertValidStockEntryReport,
   assertValidStockImportReport,
+  palletScanItems,
 } from "./validation.ts";
 
 export type MockErpClientOptions = {
@@ -71,6 +74,7 @@ type StoredReport = { fingerprint: string; result: DispatchReportResult };
  */
 export class MockErpClient implements ErpClient {
   readonly provider = "mock" as const;
+  readonly capabilities = FULL_ERP_CAPABILITIES;
 
   readonly #scenario: MockScenario;
   readonly #failures: MockScenario[];
@@ -79,6 +83,10 @@ export class MockErpClient implements ErpClient {
   readonly #reports = new Map<string, StoredReport>();
   /** Entregas y remitos informados (TRZ-103), por clave. */
   readonly #deliveries = new Map<string, StoredReport>();
+  /** Pick List simulado (TRZ-63/TRZ-111): filas por clave de scan, y las claves de unscan ya aplicadas. */
+  readonly #pickRows = new Map<string, PalletItem[]>();
+  readonly #scanned = new Set<string>();
+  readonly #unscanned = new Set<string>();
   readonly #dispatchStatus: MockDispatchStatus;
   readonly #batchPickingPolicy: BatchPickingPolicy;
 
@@ -123,7 +131,8 @@ export class MockErpClient implements ErpClient {
     this.#simulate("reportDispatch");
     assertValidDispatchReport(report);
 
-    const fingerprint = stableStringify(report);
+    // Como el remito real: las filas se comparan sin importar el orden (TRZ-111).
+    const fingerprint = stableStringify({ ...report, lines: report.lines.map(stableStringify).sort() });
     const previous = this.#reports.get(report.idempotencyKey);
     if (previous) {
       if (previous.fingerprint !== fingerprint) {
@@ -174,8 +183,8 @@ export class MockErpClient implements ErpClient {
   }
 
   /**
-   * Registra la entrega en memoria (TRZ-103). Como getDispatchStatus, no exige que el despacho esté en esta
-   * instancia: el mock no guarda estado entre procesos y no queremos entregas trabadas en local.
+   * Registra la entrega en memoria. Igual que el adaptador real, exige el despacho previo;
+   * si el outbox entrega los eventos fuera de orden devuelve not_ready para reintentar.
    */
   async reportDelivery(report: DeliveryReport): Promise<DeliveryReportResult> {
     this.#simulate("reportDelivery");
@@ -208,14 +217,34 @@ export class MockErpClient implements ErpClient {
     return this.#storeWrite(entry.idempotencyKey, `MOCK-STE-${entry.idempotencyKey.slice("stock-import:".length)}`, stableStringify(entry));
   }
 
-  /** TRZ-63: un unscan necesita que su scan ya haya llegado; si no, not_ready. */
+  /**
+   * TRZ-63 / TRZ-111: como el Pick List real, con filas por ítem marcadas con la clave del scan. El scan agrega todas
+   * sus filas juntas (duplicado si ya hay alguna con esa clave); el unscan saca todas las filas de su scan, o
+   * not_ready si el scan todavía no llegó, o duplicado si ya las sacó.
+   */
   async reportPalletScan(scan: PalletScanReport): Promise<DeliveryReportResult> {
     this.#simulate("reportPalletScan");
     assertValidPalletScanReport(scan);
-    if (scan.action === "unscan" && !this.#deliveries.has(scan.scanIdempotencyKey)) {
+    const erpReference = `MOCK-PICK-${scan.orderExternalId}`;
+    const result = (duplicate: boolean): DeliveryReportResult => ({ erpReference, duplicate, acceptedAt: this.#now().toISOString() });
+    if (scan.action === "scan") {
+      if (this.#scanned.has(scan.scanIdempotencyKey)) return result(true);
+      this.#pickRows.set(scan.scanIdempotencyKey, structuredClone(palletScanItems(scan)));
+      this.#scanned.add(scan.scanIdempotencyKey);
+      return result(false);
+    }
+    if (this.#unscanned.has(scan.idempotencyKey)) return result(true);
+    if (!this.#pickRows.has(scan.scanIdempotencyKey)) {
       throw new ErpError("not_ready", `Todavía no llegó el escaneo ${scan.scanIdempotencyKey}: se reintenta.`);
     }
-    return this.#storeWrite(scan.idempotencyKey, `MOCK-PICK-${scan.orderExternalId}`, stableStringify(scan));
+    this.#pickRows.delete(scan.scanIdempotencyKey);
+    this.#unscanned.add(scan.idempotencyKey);
+    return result(false);
+  }
+
+  /** Filas del Pick List simulado por clave de scan (para tests). */
+  pickListRows(scanIdempotencyKey: string): PalletItem[] | undefined {
+    return structuredClone(this.#pickRows.get(scanIdempotencyKey));
   }
 
   #storeWrite(key: string, erpReference: string, fingerprint: string): DeliveryReportResult {
@@ -239,8 +268,10 @@ export class MockErpClient implements ErpClient {
       }
       return { ...previous.result, duplicate: true };
     }
+    const dispatch = this.#reports.get(dispatchKey);
+    if (!dispatch) throw new ErpError("not_ready", `Todavía no llegó el despacho ${dispatchKey}: se reintenta.`);
     const result: DeliveryReportResult = {
-      erpReference: this.#reports.get(dispatchKey)?.result.erpReference ?? `MOCK-DN-${dispatchKey.replace(/^dispatch:/, "")}`,
+      erpReference: dispatch.result.erpReference,
       duplicate: false,
       acceptedAt: this.#now().toISOString(),
     };
