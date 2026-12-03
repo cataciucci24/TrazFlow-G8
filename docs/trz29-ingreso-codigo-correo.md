@@ -12,10 +12,8 @@ El archivo local configura 6 dígitos, expiración de 3600 segundos y una frecue
 
 La prueba de integración usa Auth y Mailpit reales para los tres roles, código incorrecto y de uso único, reenvío, persistencia, TOTP y acceso directo a RLS y RPC con AAL1. La interfaz también se prueba con respuestas simuladas de vencimiento y límite. La expiración real se verifica con `node scripts/test-email-otp-expiry.mjs`: crea una instancia local aislada con vigencia de cinco segundos y puertos 55420–55429, comprueba recepción, 429 por frecuencia, vencimiento y reenvío, y elimina sus contenedores, volúmenes y archivos temporales. Requiere Docker y esos puertos libres; no cambia la configuración ni los datos de la instancia habitual. El caso de cuenta inexistente verifica que no se cree el usuario.
 
-Validación local: 4 pruebas específicas de correo aprobadas, expiración real y límite comprobados en instancia aislada, 2 de regresión MFA real aprobadas, 23 de navegador aprobadas, 51 SQL aprobadas y 759 unitarias aprobadas con 10 omitidas. TypeScript y ESLint pasaron. El build predeterminado con Turbopack falló al abrir un puerto por restricciones del entorno; el build de producción con Webpack y fixture local de fuentes pasó.
+## Configuración en la nube
 
-## Antes de producción
-
-Configurar en el proyecto remoto la plantilla de acceso con `{{ .Token }}`, conservando las demás plantillas, y comprobar la configuración de autenticación, longitud de OTP de seis dígitos (la interfaz exige seis), vencimiento, límites y políticas del proveedor. Supabase recomienda SMTP propio: su correo predeterminado tiene restricciones de destinatarios y volumen y no está destinado a producción. Configurar credenciales fuera del repositorio y el dominio de envío. El proyecto remoto no se modificó durante el desarrollo.
+Configurar en el proyecto remoto la plantilla de acceso con `{{ .Token }}`, conservando las demás plantillas, y comprobar la configuración de autenticación, longitud de OTP de seis dígitos (la interfaz exige seis), vencimiento, límites y políticas del proveedor. Supabase recomienda SMTP propio: su correo predeterminado tiene restricciones de destinatarios y volumen y no está destinado a producción. Configurar credenciales fuera del repositorio y el dominio de envío.
 
 Referencias: [Email OTP](https://supabase.com/docs/guides/auth/auth-email-passwordless), [SMTP](https://supabase.com/docs/guides/auth/auth-smtp), [pruebas locales](https://supabase.com/docs/guides/auth/testing-auth-flows).

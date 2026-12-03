@@ -13,31 +13,15 @@
 |---|---|
 | Proveedor | Oracle Cloud Always Free, región US West (Phoenix) |
 | VM | `erpnext-vm`, Ubuntu 24.04, `VM.Standard.A1.Flex` (**ARM / aarch64**), 2 OCPU, 12 GB RAM, ~47 GB de disco |
-| IP pública | `132.226.26.114` (**reservada**, confirmada por Cata) |
-| SSH | usuario `ambar`, sudo sin contraseña; clave privada fuera del repo. No modificar authorized_keys de ubuntu |
-| ERPNext | `https://erpnext.132-226-26-114.sslip.io`, sitio `frontend`, imagen `frappe/erpnext:v16.52.1` |
+| ERPNext | `https://<dominio-del-erp>`, sitio `frontend`, imagen `frappe/erpnext:v16.52.1` |
 
-Acceso confirmado para persona 1:
+Los datos de acceso al servidor no se publican en el repositorio.
 
-```bash
-ssh -i ~/.ssh/trazflow-ambar ambar@132.226.26.114
-sudo -i
-cd /home/ubuntu/frappe_docker
-```
+## Arranque automático
 
-Caddy sirve HTTPS público válido en el dominio final. Configuración y pruebas en
-[estado de TRZ-118](trz118-https-estado.md). Las credenciales se renovaron;
-Cata confirmó la actualización de Vercel. Reinicio y arranque automático del ERP
-verificados el 23/11/2026; ver evidencias y alcance de la prueba en ese documento.
-
-## Arranque automático de la instalación actual
-
-Los nueve servicios permanentes usan `deploy.restart_policy.condition: any`
-en `/home/ubuntu/frappe_docker/pwd.yml`, equivalente a `restart=always` aplicado
-a sus contenedores. La configuración original `on-failure` no los levantaba
-después de un apagado limpio. No volver a introducirla al actualizar el compose.
-`configurator` y `create-site` conservan `condition: none`; no deben repetirse.
-Respaldo privado previo: `/var/backups/trazflow/trz118-reboot/pwd.yml.before`.
+Los servicios permanentes de `pwd.yml` usan `deploy.restart_policy.condition: any`: con `on-failure` no vuelven a
+levantarse después de un apagado limpio. `configurator` y `create-site` conservan `condition: none`, porque corren una
+sola vez.
 
 ## 1. Docker
 
@@ -125,20 +109,18 @@ history -d $(history 1)
 
 ## 5. Usuario de integración y API keys
 
-1. **Users → Add User**: email `logistica@trazflow.test`, User Type **System User**, sin welcome email.
+1. **Users → Add User**: email `integracion@ejemplo.com`, User Type **System User**, sin welcome email.
 2. Roles: solo **Stock User** y **Sales User**. Alcanzan para leer Item, Batch, Warehouse, Sales Order y Delivery Note
    (verificado). Crear, etiquetar y comentar remitos todavía no se probó contra este servidor: si da 403, sumar el rol
    que falte, nunca System Manager.
 3. Pestaña **More Information → API Access → Generate Keys** (el secret se muestra una sola vez; se puede descargar
    como CSV). Si el botón no aparece, desde la consola del navegador, logueado como System Manager:
    ```js
-   frappe.call({ method: "frappe.core.doctype.user.user.generate_keys", args: { user: "logistica@trazflow.test" } }).then(r => console.log(r.message))
+   frappe.call({ method: "frappe.core.doctype.user.user.generate_keys", args: { user: "integracion@ejemplo.com" } }).then(r => console.log(r.message))
    ```
 4. Cargarlas en `.env.local` y **borrar el CSV**.
 
-El email coincide con el usuario de TrazFlow `logistica@trazflow.test`, pero son cuentas distintas: la de TrazFlow
-está en Supabase y sirve para entrar a la app; la de ERPNext es la que usa el servidor de TrazFlow con
-`ERP_API_KEY`/`ERP_API_SECRET`, sin importar quién esté logueado.
+Esta cuenta es de ERPNext y la usa el servidor de TrazFlow. No sirve para entrar a TrazFlow.
 
 ## 6. Campos personalizados
 
@@ -181,21 +163,18 @@ Es idempotente: se puede volver a correr y no duplica nada.
 
 ```bash
 # desde la raíz del repo, en tu máquina
-scp -i ~/.ssh/trazflow-ambar scripts/erpnext-seed-demo.py ambar@132.226.26.114:/tmp/
+scp scripts/erpnext-seed-demo.py <usuario>@<servidor>:/tmp/
 # en la VM
 sudo -i
-cd /home/ubuntu/frappe_docker
+cd frappe_docker
 docker cp /tmp/erpnext-seed-demo.py $(docker compose -f pwd.yml ps -q backend):/tmp/
 docker compose -f pwd.yml exec -T -w /home/frappe/frappe-bench/sites backend ../env/bin/python /tmp/erpnext-seed-demo.py frontend
 ```
 
 ## 8. Firewall
 
-- **Security List de la VCN**: TCP 80/443 abiertos, sin ingress 8080, SSH conservado;
-  confirmado por Cata. VNIC sin NSGs.
-- **iptables**: regla INPUT 80/443 persistida antes del REJECT. Se conservaron las reglas Docker.
-- Caddy recibe tráfico público y lo envía a localhost:8080. La prueba externa
-  confirmó HTTPS válido y que 8080 no es accesible. Ver evidencias de TRZ-118.
+- Solo se exponen los puertos 80 y 443, además de SSH. El 8080 no acepta tráfico público.
+- Caddy recibe el tráfico HTTPS y lo envía a `localhost:8080`.
 
 ## 9. Verificación
 
@@ -204,7 +183,7 @@ Desde tu máquina, con las variables en `.env.local`:
 ```bash
 set -a; source .env.local; set +a
 curl -s -H "Authorization: token $ERP_API_KEY:$ERP_API_SECRET" "$ERP_BASE_URL/api/method/frappe.auth.get_logged_user"
-# {"message":"logistica@trazflow.test"}
+# {"message":"integracion@ejemplo.com"}
 ```
 
 Resultado al 28/10/2026, corriendo `ErpNextClient` (el adaptador real) contra el servidor, solo lectura:
@@ -216,17 +195,9 @@ con 4 órdenes `pending`. No se probó todavía `reportDispatch` ni el envío de
 | Variable | Valor | Dónde |
 |---|---|---|
 | `ERP_PROVIDER` | `erpnext` | Vercel. En local, `mock` si no querés pegarle al servidor |
-| `ERP_BASE_URL` | `https://erpnext.132-226-26-114.sslip.io` | Vercel y `.env.local` |
+| `ERP_BASE_URL` | `https://<dominio-del-erp>` | Vercel y `.env.local` |
 | `ERP_API_KEY`, `ERP_API_SECRET` | las del paso 5 | Vercel y `.env.local`. **Solo servidor**: nunca con prefijo `NEXT_PUBLIC_` |
 
 ## Pendientes conocidos
 
 - **Backups**: no hay backups automáticos. Manual: `docker compose -f pwd.yml exec backend bench --site frontend backup`.
-
-## Estado de TRZ-118
-
-IP reservada y HTTPS público verificados; API key y secret renovados y anteriores
-revocados. Cata confirmó Vercel. Reinicio completo verificado después de corregir
-el arranque automático: misma IP, TLS válido, servicios activos y lecturas del
-adaptador real correctas. La interfaz desplegada no se inspeccionó en esa prueba.
-Ver [evidencias y siguiente pase](trz118-https-estado.md).

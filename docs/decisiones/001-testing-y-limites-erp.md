@@ -9,13 +9,13 @@ las aserciones de Node para que la migración no cambie lo comprobado. Un alias
 de `server-only` exclusivo del runner sustituye el hook del antiguo `node --test`.
 La cobertura usa una sola herramienta, `@vitest/coverage-v8`.
 
-Playwright tiene siete proyectos en una configuración. Se ejecutan de a uno por
+Playwright agrupa las pruebas en proyectos dentro de una configuración. Se ejecutan de a uno por
 los puertos compartidos y los modos incompatibles de fixtures/importación. Las
 pruebas HTTP simuladas y las pruebas contra Supabase local siguen diferenciadas;
 ninguna demuestra por sí sola las garantías de la otra capa.
 
 CI comprueba lint, tipos generados por Next, unitarios y build con valores falsos.
-El check remoto y la protección de ramas necesitan verificarse en GitHub.
+`main` y `develop` exigen un PR y que pase el CI.
 
 ## Lenguaje y validaciones
 

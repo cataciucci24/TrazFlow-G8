@@ -18,7 +18,7 @@ Objetivo: que logística detecte fallas de sincronización o de reporte al ERP s
 | **Despachadas sin reportar**: órdenes del ERP con despacho físico confirmado (`confirmed_at`) cuyo reporte no está `sent`, o que no tienen reporte ("Sin reporte generado"). | `erp_dispatched_unreported()` |
 | **Actividad**: sincronizaciones y reportes, más recientes primero, con filtros y paginación (20 por página). | `erp_integration_activity()` |
 
-Si `ERP_PROVIDER` no está definido, la página muestra un estado vacío ("no configurada").
+Si la empresa no tiene un ERP configurado, la página muestra un estado vacío y permite configurarlo.
 
 ### Estado del remito (TRZ-100)
 
@@ -125,7 +125,7 @@ o la base no responde. Nunca devuelven payloads, claves ni datos del operador.
 
 **Clave `service_role`:** solo en `src/lib/supabase/service.ts` (`server-only`), leída de
 `SUPABASE_SERVICE_ROLE_KEY`, nunca con `NEXT_PUBLIC_`. Los `server-boundary.test.ts` verifican que ningún componente
-cliente la importe y que solo la usen los Route Handlers de `/api/cron`. El panel sigue leyendo con la sesión del
+cliente la importe y que solo la usen los Route Handlers de `/api/cron` y la lectura del ERP de cada empresa (`src/lib/erp/index.ts`). El panel sigue leyendo con la sesión del
 usuario.
 
 En la actividad y en el detalle de una sincronización, esta página muestra **Automática** cuando la hizo el cron
@@ -239,11 +239,6 @@ Mientras una llamada está en curso, cualquier rol que pueda loguearse en la bas
   consultado con el autor de US-ERP-04.
 - **`erp_outbox_requeue` (US-ERP-04) sigue habilitada para `authenticated`:** acepta eventos `pending` además de
   `failed` y no deja auditoría. El panel no la usa.
-- **Bug de `idempotency_key` (US-ERP-04):** la clave `dispatch:{orderExternalId}` es única en toda la base y
-  `confirm_dispatch_order` hace `on conflict do nothing`. Si dos empresas tienen una orden del ERP con el mismo
-  id externo (US-ERP-03 lo permite), el despacho de la segunda empresa no genera evento y nunca se reporta, sin
-  error. El panel lo muestra en "Despachadas sin reportar" como **Sin reporte generado**, pero no se puede
-  reintentar porque no hay evento. Corrección propuesta: unicidad `(company_id, idempotency_key)`.
 
 ## Pruebas
 
@@ -274,7 +269,7 @@ ya no se vinculan a mano).
 1. **Navegación**
    - Logística ve "Integración ERP" en el menú.
    - Operador y chofer no la ven, y si entran por URL vuelven a `/dashboard`.
-2. **Sin ERP** (sin `ERP_PROVIDER`): estado vacío "no configurada", sin errores.
+2. **Sin ERP:** estado vacío, sin errores.
 3. **Estado vacío**
    - Empresa sin actividad: "Todavía no hay actividad" y "Todo lo despachado está reportado".
    - Badge Desactualizado si nunca se sincronizó.
