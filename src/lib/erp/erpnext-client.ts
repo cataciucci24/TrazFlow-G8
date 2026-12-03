@@ -4,6 +4,7 @@ import type { ErpClient } from "./client.ts";
 import {
   ERP_CONTRACT_VERSION,
   ErpError,
+  FULL_ERP_CAPABILITIES,
   erpErrorCodeFromStatus,
   isErpError,
   type BatchPickingPolicy,
@@ -426,6 +427,7 @@ export function mapDeliveryNoteStatus(notes: ErpNextDeliveryNoteState[]): Dispat
 
 export class ErpNextClient implements ErpClient {
   readonly provider = "erpnext" as const;
+  readonly capabilities = FULL_ERP_CAPABILITIES;
 
   readonly #baseUrl: string;
   readonly #authorization: string;

@@ -3,6 +3,8 @@
  * Los estados son los reales de erp_sync_runs (20261019120000) y erp_outbox_events (20261019140000).
  */
 
+import type { ErpCapabilities } from "../erp/types.ts";
+
 export const SYNC_RUN_STATUSES = ["running", "success", "partial", "failed"] as const;
 export const OUTBOX_STATUSES = ["pending", "processing", "sent", "failed"] as const;
 export const ACTIVITY_STATUSES = ["running", "success", "partial", "pending", "processing", "sent", "failed"] as const;
@@ -167,7 +169,14 @@ export type IntegrationSummary = {
 
 /** Resultado del healthcheck. Nunca incluye URLs ni credenciales: solo el mensaje sanitizado de ErpError. */
 export type ErpHealthState =
-  | { status: "ok"; provider: string; latencyMs: number; checkedAt: string }
+  | {
+      status: "ok";
+      provider: string;
+      latencyMs: number;
+      checkedAt: string;
+      /** Operaciones opcionales del contrato que soporta el ERP conectado (TRZ-121). */
+      capabilities?: ErpCapabilities;
+    }
   | { status: "error"; code: string; message: string; checkedAt: string };
 
 export type OutboxEventDetail = {

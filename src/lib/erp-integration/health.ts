@@ -28,7 +28,13 @@ export async function checkErpHealth(params: {
       );
     });
     const health = await Promise.race([client.healthcheck(), timeout]);
-    return { status: "ok", provider: health.provider, latencyMs: health.latencyMs, checkedAt: health.checkedAt };
+    return {
+      status: "ok",
+      provider: health.provider,
+      latencyMs: health.latencyMs,
+      checkedAt: health.checkedAt,
+      ...(client.capabilities ? { capabilities: client.capabilities } : {}),
+    };
   } catch (error) {
     return {
       status: "error",

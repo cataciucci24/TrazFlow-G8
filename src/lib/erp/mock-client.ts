@@ -6,6 +6,7 @@ import type { MockDispatchStatus, MockScenario } from "./mock-scenarios.ts";
 import {
   ERP_CONTRACT_VERSION,
   ErpError,
+  FULL_ERP_CAPABILITIES,
   type BatchPickingPolicy,
   type DeliveryReceipt,
   type DeliveryReport,
@@ -73,6 +74,7 @@ type StoredReport = { fingerprint: string; result: DispatchReportResult };
  */
 export class MockErpClient implements ErpClient {
   readonly provider = "mock" as const;
+  readonly capabilities = FULL_ERP_CAPABILITIES;
 
   readonly #scenario: MockScenario;
   readonly #failures: MockScenario[];

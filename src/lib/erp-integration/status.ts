@@ -1,4 +1,5 @@
 import { buildIntegrationsHref, EMPTY_FILTERS, integrationTabHref } from "./filters.ts";
+import { ERP_OPTIONAL_OPERATIONS, type ErpCapabilities } from "../erp/types.ts";
 import type { ActivityKind, ActivityStatus, ErpHealthState, IntegrationBadge, IntegrationSummary, SyncRunStatus } from "./types.ts";
 
 /** Badge de una fila de actividad. Una sincronización parcial cuenta como fallida: tuvo registros con error. */
@@ -113,7 +114,11 @@ export function integrationStatusCards(params: {
   const connection: StatusCard = health.status === "ok"
     ? {
         key: "connection", label: "Conexión", value: "Activa", tone: null,
-        details: [`${health.provider} · ${health.latencyMs} ms`, `Verificada ${formatDate(health.checkedAt)}`],
+        details: [
+          `${health.provider} · ${health.latencyMs} ms`,
+          `Verificada ${formatDate(health.checkedAt)}`,
+          ...(health.capabilities ? [capabilitySummary(health.capabilities)] : []),
+        ],
         href: integrationTabHref("configuracion"), cta: "Ver configuración",
       }
     : {
@@ -170,4 +175,12 @@ export function integrationStatusCards(params: {
         };
 
   return [connection, sync, reports];
+}
+
+/** "Soporta todas las operaciones" o "Soporta 0 de 9 operaciones opcionales" (TRZ-121). */
+export function capabilitySummary(capabilities: ErpCapabilities): string {
+  const supported = ERP_OPTIONAL_OPERATIONS.filter((operation) => capabilities[operation]).length;
+  return supported === ERP_OPTIONAL_OPERATIONS.length
+    ? "Soporta todas las operaciones del contrato"
+    : `Soporta ${supported} de ${ERP_OPTIONAL_OPERATIONS.length} operaciones opcionales`;
 }

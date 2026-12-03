@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { activityBadge, integrationStatusCards, isSyncStale, overallIntegrationStatus } from "./status.ts";
+import { FULL_ERP_CAPABILITIES } from "../erp/types.ts";
+import { activityBadge, capabilitySummary, integrationStatusCards, isSyncStale, overallIntegrationStatus } from "./status.ts";
 import type { ErpHealthState, IntegrationSummary } from "./types.ts";
 
 const NOW = new Date("2026-10-19T12:00:00Z");
@@ -131,4 +132,14 @@ test("reportes: lleva a lo más urgente (fallidos, después en espera, después 
   const unreported = cards({ unreportedCount: 3 }).reports;
   assert.deepEqual([unreported.value, unreported.tone, unreported.href], ["3 sin reportar", "caution", "/dashboard/integrations?tab=actividad"]);
   assert.ok(unreported.details.includes("3 despachada(s) sin reportar"));
+});
+
+test("TRZ-121: la tarjeta de conexión resume qué soporta el ERP conectado", () => {
+  assert.equal(capabilitySummary(FULL_ERP_CAPABILITIES), "Soporta todas las operaciones del contrato");
+  const readOnly = Object.fromEntries(Object.keys(FULL_ERP_CAPABILITIES).map((key) => [key, false])) as typeof FULL_ERP_CAPABILITIES;
+  assert.equal(capabilitySummary(readOnly), "Soporta 0 de 9 operaciones opcionales");
+  const cards = integrationStatusCards({
+    health: { ...OK, capabilities: readOnly }, summary: HEALTHY, staleAfterHours: 24, now: NOW, formatDate: (iso) => iso,
+  });
+  assert.ok(cards[0].details.includes("Soporta 0 de 9 operaciones opcionales"));
 });

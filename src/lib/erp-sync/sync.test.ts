@@ -4,7 +4,7 @@ import { test } from "vitest";
 import type { ErpClient } from "../erp/client.ts";
 import { MOCK_ERP_FIXTURES } from "../erp/fixtures.ts";
 import { MockErpClient } from "../erp/mock-client.ts";
-import { ERP_CONTRACT_VERSION, ErpError } from "../erp/types.ts";
+import { ERP_CONTRACT_VERSION, ErpError, FULL_ERP_CAPABILITIES } from "../erp/types.ts";
 import { ErpSyncStartError, syncCompanyFromErp, type ErpSyncDb } from "./sync.ts";
 
 type Call = { fn: string; args: Record<string, unknown> };
@@ -274,4 +274,22 @@ test("TRZ-104: la automática (cron) abre el run sin usuario y hace la misma sin
   assert.deepEqual(manual.calls[0].args, { p_company_id: "company-1", p_actor_id: "user-1", p_provider: "mock" });
   assert.deepEqual(automatic.calls[0].args, { p_company_id: "company-1", p_actor_id: null, p_provider: "mock" });
   assert.deepEqual(automatic.calls.map((call) => call.fn), manual.calls.map((call) => call.fn));
+});
+
+test("TRZ-121: un ERP sin órdenes ni regla de lotes (Odoo) sincroniza los maestros y la corrida termina bien", async () => {
+  const { db, calls } = fakeDb({ due: [{ id: "ev-1", idempotency_key: "dispatch:SAL-ORD-2026-00012" }] });
+  const client = Object.assign(new MockErpClient(), {
+    capabilities: { ...FULL_ERP_CAPABILITIES, dispatchOrders: false, dispatchStatus: false, batchPickingPolicy: false },
+    pullDispatchOrders: async () => { throw new Error("no debería llamarse"); },
+    getDispatchStatus: async () => { throw new Error("no debería llamarse"); },
+    getBatchPickingPolicy: async () => { throw new Error("no debería llamarse"); },
+  });
+
+  const run = await syncCompanyFromErp({ ...base, db, getClient: () => client });
+
+  assert.equal(run.status, "success");
+  assert.ok(calls.some((call) => call.fn === "erp_sync_apply_stock"));
+  assert.ok(!calls.some((call) => call.fn === "erp_sync_apply_orders"));
+  assert.ok(!calls.some((call) => call.fn === "erp_outbox_record_dispatch_document"));
+  assert.ok(!calls.some((call) => call.fn === "erp_set_batch_picking_policy"));
 });
