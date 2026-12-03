@@ -1,4 +1,80 @@
-<h2>Recuperá tu contraseña de TrazFlow</h2>
-<p>Ingresá este código para elegir una contraseña nueva:</p>
-<p><strong>{{ .Token }}</strong></p>
-<p>Si no lo pediste, podés ignorar este correo: tu contraseña no cambia. No compartas el código.</p>
+<!DOCTYPE html>
+<html lang="es" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>Recuperá tu contraseña de TrazFlow</title>
+</head>
+<body style="margin:0;padding:0;background-color:#faf9f7;" bgcolor="#faf9f7">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">Usá este código para elegir una contraseña nueva. Vence en 1 hora.</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#faf9f7" style="background-color:#faf9f7;">
+    <tr>
+      <td align="center" style="padding:40px 12px;">
+        <!--[if mso]><table role="presentation" width="480" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:480px;">
+          <!-- Marca: ícono de caja + TrazFlow -->
+          <tr>
+            <td align="center" style="padding:0 0 24px 0;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td width="32" height="32" align="center" valign="middle" bgcolor="#c45100" style="width:32px;height:32px;background-color:#c45100;border-radius:10px;line-height:0;font-size:0;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:6px;"><path d="m3.5 7.5 8.5-4 8.5 4-8.5 4-8.5-4Z"/><path d="M3.5 7.5v9l8.5 4 8.5-4v-9M12 11.5v9"/><path d="m7.5 5.6 8.5 4"/></svg>
+                  </td>
+                  <td style="padding:0 0 0 12px;font-family:Geist,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:18px;line-height:28px;font-weight:700;letter-spacing:-0.4px;color:#1c1917;">TrazFlow</td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <!-- Título -->
+          <tr>
+            <td align="center" style="padding:0 8px 32px 8px;font-family:Geist,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+              <h1 style="margin:0;font-size:28px;line-height:34px;font-weight:700;letter-spacing:-0.7px;color:#020617;">Recuperá tu contraseña</h1>
+              <p style="margin:8px 0 0 0;font-size:14px;line-height:20px;color:#78716c;">Ingresá este código en TrazFlow para elegir una contraseña nueva</p>
+            </td>
+          </tr>
+          <!-- Tarjeta -->
+          <tr>
+            <td bgcolor="#ffffff" style="background-color:#ffffff;border:1px solid #e7e2da;border-radius:14px;box-shadow:0 1px 2px rgba(28,25,23,0.04);padding:32px 24px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td style="padding:0 0 6px 0;font-family:Geist,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:20px;font-weight:600;color:#57534e;">Código de verificación</td>
+                </tr>
+                <tr>
+                  <td align="center" bgcolor="#fff4e8" style="background-color:#fff4e8;border:1px solid #fed7aa;border-radius:12px;padding:18px 12px 18px 20px;font-family:'Geist Mono','SFMono-Regular',Menlo,Consolas,'Liberation Mono','Courier New',monospace;font-size:32px;line-height:40px;font-weight:700;letter-spacing:8px;color:#1c1917;">
+                    <span style="-webkit-user-select:all;user-select:all;">{{ .Token }}</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:10px 0 0 0;font-family:Geist,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:20px;font-weight:700;color:#c45100;">El código vence en 1 hora.</td>
+                </tr>
+                <tr>
+                  <td style="padding:24px 0 0 0;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                      <tr>
+                        <td style="border-top:1px solid #e7e2da;padding:20px 0 0 0;font-family:Geist,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:20px;color:#78716c;">
+                          <p style="margin:0 0 8px 0;">Si no lo pediste, podés ignorar este correo: tu contraseña no cambia.</p>
+                          <p style="margin:0;font-weight:600;color:#1c1917;">No compartas este código con nadie.</p>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <!-- Pie -->
+          <tr>
+            <td align="center" style="padding:32px 16px 0 16px;font-family:Geist,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;color:#78716c;">
+              <p style="margin:0;">Este correo fue enviado automáticamente por TrazFlow. No respondas a este mensaje.</p>
+            </td>
+          </tr>
+        </table>
+        <!--[if mso]></td></tr></table><![endif]-->
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

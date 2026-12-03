@@ -251,7 +251,7 @@ subject = "Tu código de acceso a TrazFlow"
 content_path = "./supabase/templates/magic-link.html"
 
 [auth.email.template.recovery]
-subject = "Tu código para recuperar la contraseña de TrazFlow"
+subject = "Código para recuperar tu contraseña de TrazFlow"
 content_path = "./supabase/templates/recovery.html"
 
 # [auth.email.template.invite]
