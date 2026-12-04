@@ -7,8 +7,8 @@ import type { PalletScanDetails, PalletScanResult } from "./types";
 /** La RPC vuelve a comprobar empresa, acceso vigente y asignación del chofer. */
 export async function getPalletScanDetails(code: string): Promise<PalletScanResult> {
   await requireUserProfile();
-  const qrCode = typeof code === "string" ? code.trim() : "";
-  if (!qrCode || qrCode.length > 512) return { pallet: null, error: "El código leído no es válido." };
+  const qrCode = typeof code === "string" ? code : "";
+  if (!qrCode.trim() || qrCode.length > 512) return { pallet: null, error: "El código leído no es válido." };
   const db = await createClient();
   const { data, error } = await db.rpc("get_pallet_scan_details", { p_qr_code: qrCode });
   if (error) return { pallet: null, error: "No se pudo consultar la ficha del pallet. Intentá nuevamente." };

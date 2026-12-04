@@ -37,12 +37,15 @@ export async function getPalletTraceability(
   companyId: string,
 ): Promise<PalletTraceability | null> {
   const supabase = await createClient();
+  const identity = await supabase.rpc("resolve_pallet_scan", { p_code: qrCode });
+  if (identity.error) throw new Error("No se pudo resolver el código del pallet.", { cause: identity.error });
+  const id: string | undefined = identity.data?.[0]?.pallet_id;
+  if (!id) return null;
+
   const { data: palletData, error: palletError } = await supabase
     .from("pallets")
-    .select(
-      PALLET_SELECT,
-    )
-    .eq("qr_code", qrCode)
+    .select(PALLET_SELECT)
+    .eq("id", id)
     .eq("company_id", companyId)
     .maybeSingle();
 

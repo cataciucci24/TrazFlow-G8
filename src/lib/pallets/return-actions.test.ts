@@ -19,9 +19,9 @@ describe("reingreso de pallets", () => {
     expect(await returnPalletToWarehouse("PAL-1", "Devolución completa")).toMatchObject({ success: null, error: expect.stringMatching(/Solo logística/) });
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
-  it("normaliza QR y motivo y solo envía esos datos a la RPC", async () => {
+  it("conserva el código y normaliza el motivo y solo envía esos datos a la RPC", async () => {
     expect(await returnPalletToWarehouse(" PAL-1 ", " Error de destino ")).toMatchObject({ error: null, success: expect.stringMatching(/nueva orden/) });
-    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith("return_pallet_to_warehouse", { p_qr_code: "PAL-1", p_reason: "Error de destino" });
+    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith("return_pallet_to_warehouse", { p_qr_code: " PAL-1 ", p_reason: "Error de destino" });
     expect(mocks.revalidate).toHaveBeenCalledWith("/dashboard/orders");
   });
   it.each([["", "Motivo"], ["PAL-1", " "], ["x".repeat(513), "Motivo"], ["PAL-1", "x".repeat(1001)], [null, "Motivo"], ["PAL-1", {}]])("rechaza datos inválidos antes de escribir", async (code, reason) => {

@@ -9,11 +9,11 @@ export async function returnPalletToWarehouse(qrCode: string, reason: string): P
   const profile = await requireUserProfile();
   if (!hasRole(profile, "logistics_manager")) return { error: "Solo logística puede registrar reingresos.", success: null };
   if (typeof qrCode !== "string" || typeof reason !== "string"
-    || !qrCode.trim() || qrCode.trim().length > 512 || !reason.trim() || reason.trim().length > 1000) {
+    || !qrCode.trim() || qrCode.length > 512 || !reason.trim() || reason.trim().length > 1000) {
     return { error: "Ingresá el QR y un motivo de hasta 1.000 caracteres.", success: null };
   }
   const db = await createClient();
-  const { data, error } = await db.rpc("return_pallet_to_warehouse", { p_qr_code: qrCode.trim(), p_reason: reason.trim() });
+  const { data, error } = await db.rpc("return_pallet_to_warehouse", { p_qr_code: qrCode, p_reason: reason.trim() });
   if (error) return { error: erpStockErrorMessage(error) ?? "No se pudo registrar el reingreso. Intentá nuevamente.", success: null };
   const outcome = data?.[0]?.outcome as string | undefined;
   if (outcome === "returned" || outcome === "already_in_warehouse") {

@@ -40,8 +40,8 @@ export async function confirmDeliveryPallet(
 ): Promise<DeliveryResult> {
   const profile = await requireUserProfile();
   if (!hasRole(profile, "driver_operator")) return { outcome: "forbidden", message: messages.forbidden, pallet: null };
-  const qrCode = scannedCode.trim();
-  if (!UUID.test(orderId) || !qrCode || qrCode.length > 512) {
+  const qrCode = typeof scannedCode === "string" ? scannedCode : "";
+  if (!UUID.test(orderId) || !qrCode.trim() || qrCode.length > 512) {
     return { outcome: "invalid_input", message: messages.invalid_input, pallet: null };
   }
   const supabase = await createClient();

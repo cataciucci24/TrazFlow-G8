@@ -111,6 +111,10 @@ export function createPalletsScenario() {
       else { target.driver_id = actor; send(null); }
       return true;
     }
+    if (fn === 'resolve_pallet_scan') {
+      send(pallet && body.p_code === pallet.qr_code ? [{ pallet_id: pallet.id, qr_code: pallet.qr_code }] : []);
+      return true;
+    }
     if (!['create_pallet_with_items', 'return_pallet_to_warehouse', 'validate_order_pallet_items', 'confirm_dispatch_order',
       'confirm_delivery_pallet_items', 'get_order_delivery_pallets', 'get_pallet_scan_details'].includes(fn)) return false;
     state.calls.push({ fn, role, args: copy(body) });

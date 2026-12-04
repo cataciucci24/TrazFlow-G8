@@ -63,6 +63,7 @@ function harness() {
     if (name === "@/lib/locations/coordinates") return require("../../lib/locations/coordinates.ts");
     if (name === "@/lib/locations/format") return require("../../lib/locations/format.ts");
     if (name === "@/lib/warehouses/layout") return require("../../lib/warehouses/layout.ts");
+    if (name.endsWith("pallet-code-actions")) return { resolvePalletScan: async (code: string) => code === "000123" ? { id: "pallet", qrCode: "PAL-1" } : null };
     if (name.endsWith("qr-scanner")) return { QrScanner: "scanner" };
     if (name.endsWith("pallet-scan-details")) return { PalletScanDetails: "pallet-scan-details" };
     if (name.endsWith("warehouse-field")) return { WarehouseField: "warehouse-field" };
@@ -92,7 +93,7 @@ function harness() {
       await Promise.all(pending.splice(0));
     } finally { globalThis.FormData = previousFormData; }
   };
-  return { props, render, select, change, submit, calls, setResult: (state: LocationActionState) => { nextResult = state; } };
+  return { props, render, select, change, submit, calls, flush: () => Promise.all(pending.splice(0)), setResult: (state: LocationActionState) => { nextResult = state; } };
 }
 
 test("confirmar conserva selección, actualiza contexto y explica el destino idéntico", async () => {
@@ -223,4 +224,17 @@ test("TRZ-101: con un solo depósito, el alta de ubicación lo nombra y lo enví
   const tree = h.render();
   assert.ok(tree.some((n) => n.type === "heading" && String(n.props.description).startsWith("Depósito DEP-01 · Depósito Central")));
   assert.ok(tree.some((n) => n.type === "input" && n.props.name === "warehouseCode" && n.props.value === "DEP-01"));
+});
+
+
+test("USB3: resuelve el código externo por UUID antes de seleccionar el pallet para mover", async () => {
+  const h = harness();
+  h.change(h.render(), "palletId", "");
+  const button = h.render().find((n) => n.type === "button" && text(n.props.children) === "Escanear pallet");
+  (button!.props.onClick as () => void)();
+  const scanner = h.render().find((n) => n.type === "scanner");
+  (scanner!.props.onScan as (code: string) => void)("000123");
+  await h.flush();
+  assert.equal(h.select(h.render(), "palletId").props.value, "pallet");
+  assert.equal(h.calls.length, 0);
 });

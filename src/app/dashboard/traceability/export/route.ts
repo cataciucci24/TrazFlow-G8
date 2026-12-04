@@ -13,7 +13,8 @@ export async function GET(request: Request) {
   if (!canAccessDashboard(profile)) return new Response("Sin permisos", { status: 403 });
 
   const params = new URL(request.url).searchParams;
-  const qr = params.get("qr")?.trim();
+  const qrParam = params.get("qr");
+  const qr = qrParam?.trim() ? qrParam : null;
   const lot = params.get("lote")?.trim();
   if ((!qr && !lot) || (qr ?? lot ?? "").length > 512) return new Response("Consulta inválida", { status: 400 });
 

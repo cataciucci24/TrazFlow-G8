@@ -119,6 +119,10 @@ createServer(async (req, res) => {
   if (url.pathname === '/rest/v1/rpc/erp_dispatched_unreported') return send([{ order_id: orderId, order_external_id: 'ERP-ORDEN-DEMO-001', order_status: 'confirmed', confirmed_at: '2026-10-25T12:00:00Z', distributor_name: 'Destinatario Demo', event_id: '40000000-0000-4000-8000-000000000001', event_status: 'failed', attempts: 1, last_error_code: 'timeout', next_attempt_at: null, total_count: 1 }]);
   if (url.pathname === '/rest/v1/rpc/erp_integration_activity') return send([{ kind: 'dispatch_confirmed', id: '40000000-0000-4000-8000-000000000001', status: 'failed', occurred_at: '2026-10-25T12:00:00Z', finished_at: null, attempts: 1, next_attempt_at: null, error_code: 'timeout', error_message: 'El ERP no respondió a tiempo. El reporte queda pendiente para el siguiente intento.', error_count: 1, order_id: orderId, order_external_id: 'ERP-ORDEN-DEMO-001', pallet_count: 1, erp_reference: null, provider: 'mock', total_count: 1 }]);
   if (url.pathname === '/rest/v1/rpc/erp_outbox_claim') return send([]);
+  if (url.pathname === '/rest/v1/rpc/resolve_pallet_scan') {
+    return send(['PAL-DEMO-001', '000123'].includes(body.p_code)
+      ? [{ pallet_id: palletId, qr_code: pallet.qr_code }] : []);
+  }
   if (url.pathname === '/rest/v1/rpc/validate_order_pallet_items') {
     if (body.p_order_id !== orderId || body.p_qr_code !== pallet.qr_code ||
       JSON.stringify(body.p_items) !== JSON.stringify([{ productSku: product.sku, batchNumber: batch.batch_number, quantity: pallet.quantity }])) {

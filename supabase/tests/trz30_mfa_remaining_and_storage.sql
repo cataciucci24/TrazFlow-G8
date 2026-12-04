@@ -32,10 +32,11 @@ insert into public.dispatch_orders(id,company_id,distributor_id,created_by,statu
 insert into storage.objects(bucket_id,name,metadata) values
  ('delivery-receipts','23000000-0000-0000-0019-000000000001/23000000-0000-0000-0021-000000000001/previo.jpg','{}');
 
--- Las 69 funciones de TRZ-30; las RPC de inventario y el reenvío de solicitudes (TRZ-74) tienen su propia suite MFA.
+-- Las 69 funciones de TRZ-30; inventario, TRZ-74 y USB3 tienen suites MFA propias.
 select pg_temp.ok((select count(*)=69 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
  where n.nspname='public' and p.prorettype<>'trigger'::regtype and has_function_privilege('authenticated',p.oid,'execute')
- and p.proname not in ('inventory_count_start','inventory_count_scan','inventory_count_close','resubmit_access_request')
+ and p.proname not in ('inventory_count_start','inventory_count_scan','inventory_count_close','resubmit_access_request',
+     'inventory_count_scan_result','associate_external_pallet_code','resolve_pallet_scan')
  and position('mfa_assurance_satisfied' in p.prosrc)>0), 'inventario de funciones protegidas');
 
 set local role authenticated;
@@ -49,7 +50,8 @@ begin
     join pg_namespace n on n.oid=p.pronamespace join pg_language l on l.oid=p.prolang
     where n.nspname='public' and l.lanname='plpgsql' and p.prorettype<>'trigger'::regtype
       and has_function_privilege('authenticated',p.oid,'execute') and position('mfa_assurance_satisfied' in p.prosrc)>0
-      and p.proname not in ('inventory_count_start','inventory_count_scan','inventory_count_close','resubmit_access_request')
+      and p.proname not in ('inventory_count_start','inventory_count_scan','inventory_count_close','resubmit_access_request',
+     'inventory_count_scan_result','associate_external_pallet_code','resolve_pallet_scan')
   loop
     select coalesce(string_agg('null::'||format_type(x.type_oid,null),',' order by x.ord),'') into arguments
       from unnest(f.proargtypes::oid[]) with ordinality x(type_oid,ord);
@@ -97,6 +99,7 @@ begin
     join pg_namespace n on n.oid=p.pronamespace join pg_language l on l.oid=p.prolang
     where n.nspname='public' and l.lanname='sql' and p.prorettype<>'trigger'::regtype
       and has_function_privilege('authenticated',p.oid,'execute') and position('mfa_assurance_satisfied' in p.prosrc)>0
+      and p.proname <> 'resolve_pallet_scan'
   loop
     select coalesce(string_agg('null::'||format_type(x.type_oid,null),',' order by x.ord),'') into arguments
       from unnest(f.proargtypes::oid[]) with ordinality x(type_oid,ord);
