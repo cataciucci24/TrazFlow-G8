@@ -4,6 +4,7 @@ import { InlineAlert, LoadingState } from "@/components/ui/design-system";
 
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "@/components/ui/modal";
+import { palletCodeFormats, type PalletCameraFormat } from "@/lib/scans/pallet-code-formats";
 import type { IScannerControls } from "@zxing/browser";
 
 type QrScannerProps = {
@@ -11,10 +12,12 @@ type QrScannerProps = {
   description?: string;
   disabled: boolean;
   onCancel: () => void;
-  onScan: (value: string) => void;
+  palletFormats?: boolean;
+  onScan: (value: string, format: PalletCameraFormat) => void;
 };
 
-export function QrScanner({ disabled, onCancel, onScan, title = "Escanear pallet", description = "Apuntá la cámara al código QR adherido al pallet." }: QrScannerProps) {
+export function QrScanner({ disabled, onCancel, onScan, palletFormats = false, title = "Escanear pallet", description = "Apuntá la cámara al código QR adherido al pallet." }: QrScannerProps) {
+  const [format, setFormat] = useState<PalletCameraFormat>("QR");
   const videoRef = useRef<HTMLVideoElement>(null);
   const controlsRef = useRef<IScannerControls | null>(null);
   const readLockedRef = useRef(false);
@@ -26,12 +29,18 @@ export function QrScanner({ disabled, onCancel, onScan, title = "Escanear pallet
 
     async function startScanner() {
       try {
-        const { BrowserQRCodeReader } = await import("@zxing/browser");
+        const { BrowserQRCodeReader, BrowserMultiFormatReader } = await import("@zxing/browser");
         if (!active || !videoRef.current) return;
 
-        const reader = new BrowserQRCodeReader(undefined, {
-          delayBetweenScanAttempts: 250,
-        });
+        const options = { delayBetweenScanAttempts: 250 };
+        const reader = format === "QR"
+          ? new BrowserQRCodeReader(undefined, options)
+          : new BrowserMultiFormatReader(new Map(), options);
+        if (reader instanceof BrowserMultiFormatReader && format !== "QR") {
+          const { BarcodeFormat } = await import("@zxing/library");
+          if (!active) return;
+          reader.possibleFormats = [BarcodeFormat[format]];
+        }
         const scannerControls = await reader.decodeFromConstraints(
           { video: { facingMode: { ideal: "environment" } } },
           videoRef.current,
@@ -40,7 +49,7 @@ export function QrScanner({ disabled, onCancel, onScan, title = "Escanear pallet
 
             readLockedRef.current = true;
             controls.stop();
-            onScan(result.getText());
+            onScan(result.getText(), format);
           },
         );
         if (!active) scannerControls.stop();
@@ -57,7 +66,7 @@ export function QrScanner({ disabled, onCancel, onScan, title = "Escanear pallet
       controlsRef.current?.stop();
       controlsRef.current = null;
     };
-  }, [onScan]);
+  }, [format, onScan]);
 
   function closeScanner() {
     controlsRef.current?.stop();
@@ -66,11 +75,22 @@ export function QrScanner({ disabled, onCancel, onScan, title = "Escanear pallet
 
   return (
     <Modal open onClose={closeScanner} title={title}
-      description={description}
+      description={palletFormats ? "Apuntá la cámara a la etiqueta física del pallet." : description}
       busy={disabled}
       actions={<button type="button" disabled={disabled} onClick={closeScanner} className="button-secondary">
         {disabled ? "Validando..." : "Cancelar"}
       </button>}>
+        {palletFormats && <label className="form-label mb-3 block">
+          Formato de la etiqueta
+          <select className="form-control mt-1" value={format} disabled={disabled} onChange={(event) => {
+            setCameraReady(false);
+            setCameraError(null);
+            readLockedRef.current = false;
+            setFormat(event.target.value as PalletCameraFormat);
+          }}>
+            {Object.entries(palletCodeFormats).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>}
         {cameraError ? (
           <InlineAlert variant="danger">{cameraError} Revisá los permisos del navegador e intentá nuevamente.</InlineAlert>
         ) : (

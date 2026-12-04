@@ -47,8 +47,8 @@ export async function validatePallet(
     return { outcome: "forbidden", message: MESSAGES.forbidden, pallet: null };
   }
 
-  const qrCode = scannedCode.trim();
-  if (!orderId || !qrCode || qrCode.length > 512) {
+  const qrCode = typeof scannedCode === "string" ? scannedCode : "";
+  if (!orderId || !qrCode.trim() || qrCode.length > 512) {
     return {
       outcome: "invalid_input",
       message: MESSAGES.invalid_input,

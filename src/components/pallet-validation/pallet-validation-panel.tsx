@@ -10,6 +10,7 @@ import { ScanButton } from "@/components/ui/scan-button";
 
 import { useCallback, useRef, useState, useTransition } from "react";
 
+import { resolvePalletScan } from "@/lib/scans/pallet-code-actions";
 import { QrScanner } from "@/components/pallet-validation/qr-scanner";
 import { PalletScanDetails } from "@/components/pallets/pallet-scan-details";
 import { validatePallet } from "@/lib/pallet-validation/actions";
@@ -92,7 +93,7 @@ export function PalletValidationPanel({
 
   const handleScan = useCallback(
     (qrCode: string, items?: ObservedPalletItem[]) => {
-      const expected = pallets.find((pallet) => pallet.qrCode === qrCode.trim());
+      const expected = pallets.find((pallet) => pallet.qrCode === qrCode && qrCode === qrCode.trim());
       if (items === undefined && expected?.contents?.length) { setObserving(expected); setIsScannerOpen(false); return; }
       if (scanLocked.current) return;
       scanLocked.current = true;
@@ -101,20 +102,28 @@ export function PalletValidationPanel({
       setScannedCode(null);
       startTransition(async () => {
         try {
-          const validationResult = await validatePallet(orderId, qrCode, items);
+          const identity = !expected && items === undefined ? await resolvePalletScan(qrCode) : null;
+          const matched = identity && pallets.find((pallet) => pallet.id === identity.id);
+          if (matched?.contents?.length) {
+            setObserving(matched);
+            return;
+          }
+
+          const validationResult = await validatePallet(orderId, identity?.qrCode ?? qrCode, items);
+          const canonical = validationResult.pallet?.qrCode ?? identity?.qrCode ?? qrCode;
 
           setResult(validationResult);
           setObserving(null);
-          setScannedCode(qrCode.trim());
+          setScannedCode(canonical);
           setScanHistory((current) => [{
-            code: qrCode,
+            code: canonical,
             message: validationResult.message,
             success: validationResult.outcome === "validated" || validationResult.outcome === "already_validated",
           }, ...current]);
 
           if (validationResult.outcome === "wrong_order") {
             setIncorrectPallets((current) =>
-              current.includes(qrCode) ? current : [...current, qrCode],
+              current.includes(canonical) ? current : [...current, canonical],
             );
           }
 
@@ -130,14 +139,15 @@ export function PalletValidationPanel({
     [orderId, pallets],
   );
 
+  const handleCameraScan = useCallback((value: string) => handleScan(value), [handleScan]);
+
   const isSuccess = result?.outcome === "validated";
   const isDuplicate = result?.outcome === "already_validated";
 
   const handleManualSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const code = manualCode.trim();
-    if (!code || isPending) return;
-    handleScan(code);
+    if (!manualCode.trim() || isPending) return;
+    handleScan(manualCode);
   };
 
   return (
@@ -250,7 +260,8 @@ export function PalletValidationPanel({
         <QrScanner
           disabled={isPending}
           onCancel={() => setIsScannerOpen(false)}
-          onScan={handleScan}
+          palletFormats
+          onScan={handleCameraScan}
         />
       )}
     </div>

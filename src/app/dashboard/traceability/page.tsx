@@ -18,8 +18,8 @@ export default async function TraceabilityPage({ searchParams }: { searchParams:
 
   const params = await searchParams;
   const isLots = params.view === "lotes";
-  const query = isLots ? params.lote?.trim() : params.qr?.trim();
-  if (!query) {
+  const query = isLots ? params.lote?.trim() : params.qr;
+  if (!query?.trim()) {
     const status = !isLots && params.status ? `?status=${encodeURIComponent(params.status)}` : "";
     redirect(profile.role === "warehouse_operator" ? "/dashboard/locations" : isLots ? "/dashboard/lots" : `/dashboard/pallets${status}`);
   }

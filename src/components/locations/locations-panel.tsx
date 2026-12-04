@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useCallback, useMemo, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { resolvePalletScan } from "@/lib/scans/pallet-code-actions";
 import { QrScanner } from "@/components/pallet-validation/qr-scanner";
 import { PalletScanDetails } from "@/components/pallets/pallet-scan-details";
 import { InlineAlert, SectionHeader, TableShell } from "@/components/ui/design-system";
@@ -34,6 +35,7 @@ export function LocationsPanel({ locations, pallets, warehouses = [], layouts = 
   const moved = useLocationFeedback();
   const [creating, startCreate] = useTransition();
   const [moving, startMove] = useTransition();
+  const [resolving, startResolving] = useTransition();
   const [palletId, setPalletId] = useState(initialPalletId);
   const [locationId, setLocationId] = useState("");
   const [scan, setScan] = useState<"pallet" | "location" | null>(null);
@@ -80,7 +82,7 @@ export function LocationsPanel({ locations, pallets, warehouses = [], layouts = 
   }
   function submitMove(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (moving || !pallet || !destination || sameLocation || !canLocatePallet(pallet.status)) return;
+    if (moving || resolving || !pallet || !destination || sameLocation || !canLocatePallet(pallet.status)) return;
     const data = new FormData(event.currentTarget);
     moved.clear();
     setScanError(null);
@@ -96,9 +98,22 @@ export function LocationsPanel({ locations, pallets, warehouses = [], layouts = 
     setScan(null); setScanError(null); clearMoveError();
     if (scan === "pallet") {
       setScanVersion((version) => version + 1);
-      const found = pallets.find((p) => p.qrCode === value.trim());
-      if (!found) { choosePallet(""); setScanError("El pallet no existe o no pertenece a tu empresa."); return; }
-      choosePallet(found.id);
+      const found = pallets.find((p) => p.qrCode === value && value === value.trim());
+      if (found) { choosePallet(found.id); return; }
+      startResolving(async () => {
+        try {
+          const identity = await resolvePalletScan(value);
+          if (identity && pallets.some((p) => p.id === identity.id)) {
+            choosePallet(identity.id);
+          } else {
+            choosePallet("");
+            setScanError("El pallet no existe o no está disponible para ubicar.");
+          }
+        } catch {
+          choosePallet("");
+          setScanError("No se pudo consultar el código. Intentá nuevamente.");
+        }
+      });
     } else {
       const found = findScannedLocation(locations, value);
       if (!found) { setScanError("La ubicación no existe o no pertenece a tu empresa."); return; }
@@ -126,24 +141,24 @@ export function LocationsPanel({ locations, pallets, warehouses = [], layouts = 
     {canGenerate && <LocationGenerator warehouses={warehouses} layouts={layouts} />}
     <section id="consultar-pallet" className="surface scroll-mt-40 space-y-4 p-6 lg:scroll-mt-24">
       <SectionHeader title={canMove ? "Asignar o cambiar ubicación" : "Consultar ubicación de un pallet"} />
-      <form onSubmit={submitMove} aria-busy={moving} className="space-y-4">
-        <SearchableSelect label="Pallet" placeholder="Seleccionar pallet" name="palletId" value={palletId} required disabled={moving} options={pallets.map((p) => ({ value: p.id, label: `${p.qrCode} · ${p.productName}`, search: p.productSku }))} onChange={(value) => { choosePallet(value); clearMoveError(); setScanError(null); }} />
-        <button type="button" className="button-secondary" disabled={moving} onClick={() => { setScanError(null); clearMoveError(); setScan("pallet"); }}>Escanear pallet</button>
+      <form onSubmit={submitMove} aria-busy={moving || resolving} className="space-y-4">
+        <SearchableSelect label="Pallet" placeholder="Seleccionar pallet" name="palletId" value={palletId} required disabled={moving || resolving} options={pallets.map((p) => ({ value: p.id, label: `${p.qrCode} · ${p.productName}`, search: p.productSku }))} onChange={(value) => { choosePallet(value); clearMoveError(); setScanError(null); }} />
+        <button type="button" className="button-secondary" disabled={moving || resolving} onClick={() => { setScanError(null); clearMoveError(); setScan("pallet"); }}>Escanear pallet</button>
         {pallet && <div className="space-y-2 text-sm"><p>Ubicación actual: <strong>{pallet.currentLocation ?? "Sin asignar"}</strong></p><Link className="table-action" href={`/dashboard/traceability?qr=${encodeURIComponent(pallet.qrCode)}`}>Ver ficha e historial</Link></div>}
         {pallet && <PalletScanDetails key={`${pallet.id}:${pallet.currentLocation}:${moved.state.success}:${scanVersion}`} qrCode={pallet.qrCode} />}
         {canMove && <>
-          {suggestion.kind === "suggested" && <div className="rounded border border-[var(--border)] bg-[var(--surface)] p-4 space-y-2"><strong>Ubicación sugerida</strong><p>{suggestion.location.warehouse_code} / {suggestion.location.code} · {locationDescription(suggestion.location)}</p><p>{suggestion.count}{suggestion.known ? ` / ${suggestion.location.capacity} pallets · ${Number(occupancy(suggestion.count, suggestion.location.capacity).percent?.toFixed(1))}% · ${occupancy(suggestion.count, suggestion.location.capacity).label}` : " pallets · Capacidad sin definir"}</p><p className="text-sm">{suggestion.known ? "Tiene el menor porcentaje de ocupación entre las ubicaciones disponibles." : "Tiene la menor cantidad de pallets entre las ubicaciones sin capacidad definida. El espacio disponible no está verificado: comprobalo físicamente."}</p><button type="button" className="button-secondary" disabled={moving} onClick={() => { setLocationId(suggestion.location.id); clearMoveError(); setScanError(null); }}>Aceptar sugerencia</button></div>}
+          {suggestion.kind === "suggested" && <div className="rounded border border-[var(--border)] bg-[var(--surface)] p-4 space-y-2"><strong>Ubicación sugerida</strong><p>{suggestion.location.warehouse_code} / {suggestion.location.code} · {locationDescription(suggestion.location)}</p><p>{suggestion.count}{suggestion.known ? ` / ${suggestion.location.capacity} pallets · ${Number(occupancy(suggestion.count, suggestion.location.capacity).percent?.toFixed(1))}% · ${occupancy(suggestion.count, suggestion.location.capacity).label}` : " pallets · Capacidad sin definir"}</p><p className="text-sm">{suggestion.known ? "Tiene el menor porcentaje de ocupación entre las ubicaciones disponibles." : "Tiene la menor cantidad de pallets entre las ubicaciones sin capacidad definida. El espacio disponible no está verificado: comprobalo físicamente."}</p><button type="button" className="button-secondary" disabled={moving || resolving} onClick={() => { setLocationId(suggestion.location.id); clearMoveError(); setScanError(null); }}>Aceptar sugerencia</button></div>}
           {suggestion.kind === "no_locations" && <InlineAlert>El depósito no tiene ubicaciones. Podés consultar el catálogo o seleccionar manualmente cuando exista una ubicación.</InlineAlert>}
           {suggestion.kind === "full" && <InlineAlert>No hay sugerencias disponibles: las ubicaciones con capacidad definida están completas. Podés elegir una manualmente.</InlineAlert>}
-          <SearchableSelect label="Ubicación de destino" placeholder="Seleccionar ubicación" name="locationId" value={destination?.id ?? ""} required disabled={moving} options={destinations.map((l) => ({ value: l.id, label: `${l.warehouse_code} / ${l.code} · ${locationDescription(l)}` }))} onChange={(value) => { setLocationId(value); clearMoveError(); setScanError(null); }} />
-          <button type="button" className="button-secondary" disabled={moving} onClick={() => { setScanError(null); clearMoveError(); setScan("location"); }}>Escanear ubicación</button>
+          <SearchableSelect label="Ubicación de destino" placeholder="Seleccionar ubicación" name="locationId" value={destination?.id ?? ""} required disabled={moving || resolving} options={destinations.map((l) => ({ value: l.id, label: `${l.warehouse_code} / ${l.code} · ${locationDescription(l)}` }))} onChange={(value) => { setLocationId(value); clearMoveError(); setScanError(null); }} />
+          <button type="button" className="button-secondary" disabled={moving || resolving} onClick={() => { setScanError(null); clearMoveError(); setScan("location"); }}>Escanear ubicación</button>
           {destination && destinationOccupancy?.percent === null && <InlineAlert>La capacidad no está definida; no se puede verificar el espacio disponible. Comprobalo físicamente.</InlineAlert>}
           {destination && destinationOccupancy?.percent !== null && destinationOccupancy && destinationOccupancy.percent >= 100 && <InlineAlert>La ubicación está {destinationOccupancy.percent > 100 ? "con capacidad excedida" : "completa"}: {destinationCount} / {destination.capacity} pallets ({Number(destinationOccupancy.percent.toFixed(1))}%). La capacidad es orientativa.</InlineAlert>}
           <input type="hidden" name="expectedLocationId" value={palletId ? locationIds[palletId] ?? "" : ""} />
           {pallet && !canLocatePallet(pallet.status) && <InlineAlert variant="danger">El pallet ya no está en depósito.</InlineAlert>}
           {sameLocation && <InlineAlert>El pallet ya se encuentra en esta ubicación.</InlineAlert>}
           {pallet && destination && !sameLocation && <p className="text-sm">Confirmar movimiento de {pallet.qrCode}: {pallet.currentLocation ?? "Sin ubicación"} → {destination.warehouse_code} / {destination.code}</p>}
-          <div className="flex flex-wrap gap-3"><button className="button-primary" disabled={moving || !pallet || !destination || !canLocatePallet(pallet.status) || sameLocation}>{moving ? "Registrando…" : "Confirmar ubicación"}</button><button type="button" className="button-secondary" disabled={moving} onClick={() => { moved.clearError(); setScanError(null); router.refresh(); }}>Actualizar datos</button></div>
+          <div className="flex flex-wrap gap-3"><button className="button-primary" disabled={moving || resolving || !pallet || !destination || !canLocatePallet(pallet.status) || sameLocation}>{moving ? "Registrando…" : "Confirmar ubicación"}</button><button type="button" className="button-secondary" disabled={moving || resolving} onClick={() => { moved.clearError(); setScanError(null); router.refresh(); }}>Actualizar datos</button></div>
           <Result state={moved.state} />
         </>}
         {scanError && <InlineAlert variant="danger">{scanError}</InlineAlert>}
@@ -157,7 +172,7 @@ export function LocationsPanel({ locations, pallets, warehouses = [], layouts = 
       </tbody></table></TableShell>
       {locations.length === 0 && <p className="text-sm text-stone-500">Todavía no hay ubicaciones. Creá la primera para comenzar.</p>}
     </section>
-    {scan && <QrScanner title={scan === "location" ? "Escanear ubicación" : "Escanear pallet"} description="Apuntá la cámara al código QR de la etiqueta." disabled={moving} onCancel={() => setScan(null)} onScan={onScan} />}
+    {scan && <QrScanner palletFormats={scan === "pallet"} title={scan === "location" ? "Escanear ubicación" : "Escanear pallet"} description="Apuntá la cámara al código QR de la etiqueta." disabled={moving || resolving} onCancel={() => setScan(null)} onScan={onScan} />}
     {editingCapacity && <CapacityEditor location={editingCapacity} count={counts.get(editingCapacity.id) ?? 0} onClose={() => setEditingCapacity(null)} />}
   </div>;
 }

@@ -10,10 +10,10 @@ describe("escrituras de inventario persistente", () => {
     await expect(scanInventorySession("sesión", " QR ")).rejects.toThrow("No se pudo guardar");
     await expect(closeInventorySession("sesión")).rejects.toThrow("No se pudo cerrar");
   });
-  it("propaga el duplicado y envía el código sin espacios", async () => {
-    m.data = "duplicate";
-    expect(await scanInventorySession("sesión", " QR ")).toBe("duplicate");
-    expect(m.calls).toEqual([["inventory_count_scan", { p_session: "sesión", p_code: "QR" }]]);
+  it("propaga el duplicado y conserva espacios y ceros iniciales", async () => {
+    m.data = [{ outcome: "duplicate", scanned_pallet_id: null }];
+    expect(await scanInventorySession("sesión", " 001 ")).toEqual({ outcome: "duplicate", palletId: null });
+    expect(m.calls).toEqual([["inventory_count_scan_result", { p_session: "sesión", p_code: " 001 " }]]);
   });
   it("rechaza roles sin permiso antes de llamar a la base", async () => {
     m.role = "driver_operator";

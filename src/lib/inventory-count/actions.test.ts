@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({ role: "warehouse_operator", calls: [] as unknown[][], rows: [] as Record<string, unknown>[], events: [] as Record<string, unknown>[], movements: [] as Record<string, unknown>[], failHistory: false, pallet: null as Record<string, unknown> | null, validWarehouse: true, validLocation: true }));
 vi.mock("@/lib/auth/session", () => ({ requireUserProfile: async () => ({ role: m.role, companyId: "empresa-a" }), hasRole: (p: { role: string }, ...r: string[]) => r.includes(p.role) }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ from: (table: string) => {
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc: async () => ({ data: m.pallet ? [{ pallet_id: m.pallet.id }] : [], error: null }), from: (table: string) => {
   m.calls.push(["from", table]);
   const chain = {
     select: (v: string) => { m.calls.push(["select", v]); return chain; },

@@ -40,9 +40,14 @@ export async function resolveInventoryScan(code: string, warehouse: string, loca
   const value = typeof code === "string" ? code.trim() : "";
   if (!value || value.length > 512) return { pallet: null, error: "Ingresá un código válido." };
   const { db, companyId } = await authorizedScope(warehouse, location);
-  const result = await db.from("pallets").select(PALLET_SELECT).eq("company_id", companyId).eq("qr_code", value).maybeSingle();
+  const identity = await db.rpc("resolve_pallet_scan", { p_code: code });
+  const unknown = { pallet: null, error: "El pallet no existe o no está disponible para tu empresa." };
+  if (identity.error) return { pallet: null, error: "No se pudo consultar el pallet. Intentá nuevamente." };
+  const id: string | undefined = identity.data?.[0]?.pallet_id;
+  if (!id) return unknown;
+  const result = await db.from("pallets").select(PALLET_SELECT).eq("company_id", companyId).eq("id", id).maybeSingle();
   if (result.error) return { pallet: null, error: "No se pudo consultar el pallet. Intentá nuevamente." };
-  if (!result.data) return { pallet: null, error: "El pallet no existe o no está disponible para tu empresa." };
+  if (!result.data) return unknown;
   const row = result.data as unknown as RawPalletRow;
   if (row.warehouse_code !== warehouse) return { pallet: null, error: "El pallet pertenece a otro depósito o no tiene depósito asignado." };
   if (row.status !== "in_warehouse" && row.status !== "assigned") return { pallet: null, error: "El pallet no figura actualmente en depósito." };

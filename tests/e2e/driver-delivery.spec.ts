@@ -85,3 +85,55 @@ test(`el chofer procesa un QR y la entrega queda cerrada (${viewport.width}px)`,
   });
 });
 }
+
+for (const input of ['cámara Code 128', 'handheld con Enter'] as const) {
+  test(`entrega por código físico con ${input}`, async ({ page, request }) => {
+    await request.post('http://127.0.0.1:54329/test/reset');
+    if (input === 'cámara Code 128') {
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { value: async () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = canvas.height = 400;
+          const ctx = canvas.getContext('2d')!;
+          // Code 128 C: inicio, 00, 01, 23, checksum 73 y fin.
+          const widths = [[2,1,1,2,3,2], [2,1,2,2,2,2], [2,2,2,1,2,2], [3,1,2,1,3,1], [1,4,2,1,1,2], [2,3,3,1,1,1,2]].flat();
+          const draw = () => {
+            ctx.fillStyle = 'white'; ctx.fillRect(0, 0, 400, 400);
+            ctx.fillStyle = 'black';
+            let x = 60;
+            widths.forEach((width, index) => {
+              if (index % 2 === 0) ctx.fillRect(x, 120, width * 4, 160);
+              x += width * 4;
+            });
+          };
+          draw();
+          const timer = setInterval(draw, 100);
+          const stream = canvas.captureStream(10);
+          stream.getTracks()[0].addEventListener('ended', () => clearInterval(timer));
+          return stream;
+        } });
+      });
+    }
+    await page.goto('/login');
+    await page.getByLabel('Email').fill('chofer@trazflow.test');
+    await page.getByLabel('Contraseña').fill('test1234');
+    await page.getByRole('button', { name: 'Ingresar', exact: true }).click();
+    await page.getByRole('link').filter({ hasText: 'Destinatario Demo' }).click();
+
+    if (input === 'cámara Code 128') {
+      await page.getByRole('button', { name: 'Escanear pallet en la entrega' }).click();
+      await page.getByLabel('Formato de la etiqueta').selectOption('CODE_128');
+    } else {
+      const field = page.getByRole('textbox', { name: 'Código del pallet' });
+      await field.pressSequentially('000123');
+      await field.press('Enter');
+    }
+    const dialog = page.getByRole('dialog', { name: 'Confirmar resultado' });
+    await expect(dialog.getByText('000123', { exact: true })).toBeVisible();
+    await expect(dialog.getByLabel('SKU', { exact: true })).toHaveValue('SKU-DEMO');
+    await dialog.getByRole('button', { name: 'Confirmar recepción por ítem', exact: true }).click();
+    await expect(page.getByText('Entregado', { exact: true })).toBeVisible();
+    const state = await request.get('http://127.0.0.1:54329/test/state');
+    expect(await state.json()).toEqual({ delivered: true, confirmations: 1 });
+  });
+}

@@ -46,11 +46,12 @@ export async function startInventorySession(warehouse: string, location: string)
   if (result.error || typeof result.data !== "string") throw new Error("No se pudo iniciar el inventario.");
   return result.data;
 }
-export async function scanInventorySession(id: string, code: string): Promise<string> {
+export async function scanInventorySession(id: string, code: string): Promise<{ outcome: string; palletId: string | null }> {
   const { db } = await context();
-  const result = await db.rpc("inventory_count_scan", { p_session: id, p_code: code.trim() });
-  if (result.error || typeof result.data !== "string") throw new Error("No se pudo guardar el escaneo. Intentá nuevamente.");
-  return result.data;
+  const result = await db.rpc("inventory_count_scan_result", { p_session: id, p_code: code });
+  const row = result.data?.[0];
+  if (result.error || !row) throw new Error("No se pudo guardar el escaneo. Intentá nuevamente.");
+  return { outcome: row.outcome, palletId: row.scanned_pallet_id };
 }
 export async function closeInventorySession(id: string): Promise<void> {
   const { db } = await context();

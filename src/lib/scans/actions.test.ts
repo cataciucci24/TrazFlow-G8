@@ -31,14 +31,14 @@ test("autentica antes de consultar y rechaza códigos vacíos o demasiado largos
   assert.equal(h.calls.length, 0);
 });
 
-test("consulta el QR normalizado y solo devuelve la proyección pública", async () => {
+test("envía el valor exacto para resolver en PostgreSQL y solo devuelve la proyección pública", async () => {
   const h = harness();
   const pallet = { qr_code: "PAL-1", product_name: "Arroz", product_sku: "ARR", batch_number: "L-1", quantity: 12.5,
     unit_of_measure: "kilogramos", physical_location: "DEP-01 / A01", last_event_type: "location_changed",
     last_event_at: "2026-10-27T13:00:00Z", actor_name: "Nahir", actor_role: "warehouse_operator" };
   h.setResponse({ data: [{ ...pallet, email: "privado@test.local", user_id: "secret", details: { email: "secret" } }], error: null });
   assert.deepEqual(await h.call(" PAL-1 "), { pallet, error: null });
-  assert.deepEqual(h.calls, [["get_pallet_scan_details", { p_qr_code: "PAL-1" }]]);
+  assert.deepEqual(h.calls, [["get_pallet_scan_details", { p_qr_code: " PAL-1 " }]]);
 });
 
 test("no revela si el pallet es ajeno o inexistente y distingue un error de consulta", async () => {

@@ -101,7 +101,7 @@ export function InventoryCountPanel({ warehouses, locations }: { warehouses: War
     locked.current = true; setBusy(true); setMessage(null);
     try {
       if (!session || session.closed_at) throw new Error("Inventario cerrado");
-      const outcome = await scanInventorySession(session.id, value);
+      const { outcome, palletId } = await scanInventorySession(session.id, value);
       if (outcome !== "saved") {
         const texts: Record<string, string> = { duplicate: "Este pallet ya fue contado.", unknown: "El pallet no existe o no está disponible para tu empresa.", other_warehouse: "El pallet pertenece a otro depósito o no tiene depósito asignado.", not_in_warehouse: "El pallet no figura actualmente en depósito." };
         setMessage({ error: true, text: texts[outcome] ?? "No se pudo registrar el pallet." });
@@ -109,7 +109,7 @@ export function InventoryCountPanel({ warehouses, locations }: { warehouses: War
       }
       try {
         const updated = await openSession(session.id);
-        const item = updated.items.find(row => row.scanned_snapshot?.qrCode === value.trim());
+        const item = updated.items.find(row => row.pallet_id === palletId);
         const different = item && (!item.expected || (updated.session.location_id !== null && item.scanned_snapshot?.currentLocationId !== updated.session.location_id));
         setMessage({ error: Boolean(different), text: different ? "Pallet encontrado fuera del alcance esperado. Requiere revisión." : "Pallet contado." });
       }
@@ -158,7 +158,7 @@ export function InventoryCountPanel({ warehouses, locations }: { warehouses: War
     {expected !== null && <>
       {!session?.closed_at && <div className="surface space-y-4 p-5">
         <form onSubmit={event => { event.preventDefault(); void scan(code); }} className="flex flex-wrap items-end gap-3">
-          <div className="min-w-0 flex-1"><label htmlFor="count-code" className="text-sm font-semibold">Código del pallet</label><input ref={input} id="count-code" className="form-control mt-1" value={code} onChange={event => setCode(event.target.value)} disabled={busy} autoComplete="off" placeholder="Escaneá o ingresá el código" /></div>
+          <div className="min-w-0 flex-1"><label htmlFor="count-code" className="text-sm font-semibold">Código del pallet</label><input ref={input} id="count-code" className="form-control mt-1" value={code} onChange={event => setCode(event.target.value)} disabled={busy} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={512} placeholder="Escaneá o ingresá el código" /></div>
           <button className="button-primary" disabled={busy || !code.trim()}>{busy ? "Consultando…" : "Contar"}</button>
         </form>
         <ScanButton disabled={busy} busy={busy} onClick={() => setCamera(true)} label="Escanear con cámara" busyLabel="Consultando…" />
@@ -168,6 +168,6 @@ export function InventoryCountPanel({ warehouses, locations }: { warehouses: War
       <section className="surface space-y-3 p-5"><h2 className="text-lg font-bold">Pendientes de escaneo</h2>{pending.length === 0 ? <p>{expected.length === 0 ? "No hay pallets esperados en este alcance." : "No quedan pallets pendientes."}</p> : pending.map(pallet => <article key={pallet.id} className="rounded border p-3"><p className="font-semibold break-all">{pallet.qrCode} · {pendingNeedsReview(pallet) ? "Pendiente · Requiere revisión" : "Pendiente de escaneo"}</p>{pendingNeedsReview(pallet) && <p className="text-sm">{session?.closed_at ? "Resultado conservado al cerrar." : review?.movedIds.includes(pallet.id) ? "Movimiento posterior detectado." : review?.available ? "El estado actual cambió o no está disponible." : "Historial no disponible; verificar manualmente."}</p>}<p className="text-sm">Ubicación: {pallet.currentLocation || "Sin ubicación"} · {pallet.status === "assigned" ? "Asignado" : "En depósito"}</p><PalletContentList items={pallet.contents ?? []} /></article>)}</section>
       {!session?.closed_at && <button type="button" className="button-primary" disabled={busy} onClick={() => void closeCount()}>Cerrar inventario</button>}
     </>}
-    {camera && <QrScanner disabled={busy} onCancel={() => { setCamera(false); focus(); }} onScan={scan} />}
+    {camera && <QrScanner palletFormats disabled={busy} onCancel={() => { setCamera(false); focus(); }} onScan={scan} />}
   </div>;
 }

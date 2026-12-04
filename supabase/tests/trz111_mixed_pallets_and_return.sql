@@ -41,6 +41,9 @@ select set_config('request.jwt.claim.sub','11100000-0000-0000-0000-000000000012'
 select set_config('test.mixed_id',pallet_id::text,true),set_config('test.mixed_qr',qr_code,true)
 from public.create_pallet_with_items('[{"batch_id":"11100000-0000-0000-0000-000000000031","quantity":10},{"batch_id":"11100000-0000-0000-0000-000000000032","quantity":2.5}]','DEP-01');
 select pg_temp.check_pallet((select count(*)=2 from public.pallet_contents where pallet_id=current_setting('test.mixed_id')::uuid),'dos ítems, un pallet');
+select set_config('request.jwt.claim.sub','11100000-0000-0000-0000-000000000011',true);
+select public.associate_external_pallet_code(current_setting('test.mixed_id')::uuid,'000-MIX-USB3','PDF_417');
+select set_config('request.jwt.claim.sub','11100000-0000-0000-0000-000000000012',true);
 select pg_temp.expect_error($q$select * from public.create_pallet_with_items('[{"batch_id":"11100000-0000-0000-0000-000000000031","quantity":1.5}]','DEP-01')$q$,'22023');
 select pg_temp.expect_error($q$select * from public.create_pallet_with_items('[{"batch_id":"11100000-0000-0000-0000-000000000031","quantity":1},{"batch_id":"11100000-0000-0000-0000-000000000031","quantity":1}]','DEP-01')$q$,'22023');
 select set_config('request.jwt.claim.sub','11100000-0000-0000-0000-000000000014',true);
@@ -59,7 +62,7 @@ select pg_temp.check_pallet((select outcome='content_mismatch' from public.valid
  '[{"productSku":"MIX-ARZ","batchNumber":"MIX-L1","quantity":9},{"productSku":"MIX-QSO","batchNumber":"MIX-L2","quantity":2.5}]')),'detecta cantidad distinta');
 select pg_temp.check_pallet((select outcome='content_mismatch' from public.validate_order_pallet_items('11100000-0000-0000-0000-000000000061',current_setting('test.mixed_qr'),
  '[{"productSku":"MIX-ARZ","batchNumber":"OTRO","quantity":10},{"productSku":"MIX-QSO","batchNumber":"MIX-L2","quantity":2.5}]')),'detecta lote distinto');
-select pg_temp.check_pallet((select outcome='validated' from public.validate_order_pallet_items('11100000-0000-0000-0000-000000000061',current_setting('test.mixed_qr'),
+select pg_temp.check_pallet((select outcome='validated' from public.validate_order_pallet_items('11100000-0000-0000-0000-000000000061','000-MIX-USB3',
  '[{"productSku":"MIX-QSO","batchNumber":"MIX-L2","quantity":2.50},{"productSku":"MIX-ARZ","batchNumber":"MIX-L1","quantity":10}]')),'compara por identidad y cantidad, no por orden de ítems');
 select pg_temp.check_pallet((select outcome='content_mismatch' from public.validate_order_pallet_items('11100000-0000-0000-0000-000000000061',current_setting('test.mixed_qr'),
  '[{"productSku":"MIX-ARZ","batchNumber":"MIX-L1","quantity":9},{"productSku":"MIX-QSO","batchNumber":"MIX-L2","quantity":2.5}]')),'una diferencia posterior invalida el escaneo anterior');
@@ -70,13 +73,13 @@ select pg_temp.check_pallet((select outcome='confirmed' from public.confirm_disp
 select set_config('request.jwt.claim.sub','11100000-0000-0000-0000-000000000013',true);
 select pg_temp.check_pallet((select count(*)=2 from public.get_order_delivery_pallets('11100000-0000-0000-0000-000000000061')),'chofer ve todos los ítems de su entrega');
 select pg_temp.check_pallet((select outcome='content_required' from public.confirm_delivery_pallet('11100000-0000-0000-0000-000000000061',current_setting('test.mixed_qr'))),'recepción mixta no omite comparación');
-select pg_temp.check_pallet((select outcome='delivered' from public.confirm_delivery_pallet_items('11100000-0000-0000-0000-000000000061',current_setting('test.mixed_qr'),null,
+select pg_temp.check_pallet((select outcome='delivered' from public.confirm_delivery_pallet_items('11100000-0000-0000-0000-000000000061','000-MIX-USB3',null,
  '[{"productSku":"MIX-ARZ","batchNumber":"MIX-L1","quantity":8},{"productSku":"MIX-QSO","batchNumber":"MIX-L2","quantity":2.5}]')),'registra recepción con diferencia por ítem');
 select pg_temp.check_pallet((select delivery_outcome='content_mismatch' and jsonb_array_length(reception_items)=2 from public.order_pallets where pallet_id=current_setting('test.mixed_id')::uuid),'persiste esperado y detectado por ítem');
 select pg_temp.check_pallet((select outcome='forbidden' from public.return_pallet_to_warehouse(current_setting('test.mixed_qr'),'Error de destino')),'chofer no inicia reingreso');
 select set_config('request.jwt.claim.sub','11100000-0000-0000-0000-000000000011',true);
 select pg_temp.check_pallet((select outcome='invalid_input' from public.return_pallet_to_warehouse(current_setting('test.mixed_qr'),' ')),'motivo obligatorio');
-select pg_temp.check_pallet((select outcome='returned' from public.return_pallet_to_warehouse(current_setting('test.mixed_qr'),'Error de destino, pallet completo devuelto')),'logística reingresa desde entrega con diferencia');
+select pg_temp.check_pallet((select outcome='returned' from public.return_pallet_to_warehouse('000-MIX-USB3','Error de destino, pallet completo devuelto')),'logística reingresa desde entrega con diferencia');
 select pg_temp.check_pallet((select status='in_warehouse' and current_location_id is null from public.pallets where id=current_setting('test.mixed_id')::uuid),'queda elegible para una nueva orden y sin posición inventada');
 select pg_temp.check_pallet((select outcome='already_in_warehouse' from public.return_pallet_to_warehouse(current_setting('test.mixed_qr'),'Reintento')),'reingreso idempotente');
 select pg_temp.check_pallet((select count(*)=1 from public.traceability_events where pallet_id=current_setting('test.mixed_id')::uuid and event_type='pallet_returned'),'una sola auditoría del reingreso');
