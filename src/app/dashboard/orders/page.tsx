@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { formatOrderDate, orderDisplayCode } from "@/lib/orders/display";
+import { AutoRefresh } from "@/components/ui/auto-refresh";
 import { requireUserProfile, hasRole } from "@/lib/auth/session";
 import { ErpOriginCell } from "@/components/erp/erp-origin";
 import { ErpSyncPanel } from "@/components/erp/erp-sync-panel";
@@ -45,6 +47,8 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="app-page">
+      {/* Los estados cambian solos mientras depósito despacha y el chofer entrega. */}
+      <AutoRefresh />
       <PageHeader
         title="Órdenes de despacho"
         description="Gestioná y consultá el estado de los envíos a cada distribuidora."
@@ -100,13 +104,13 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                 return (
                   <tr role="row" key={order.id}>
                     <td role="cell" data-label="Código" className="mobile-primary font-mono font-bold text-slate-950">
-                      <Link href={`/dashboard/orders/${order.id}`} title={order.id} className="button-secondary">{order.id.slice(0, 8).toUpperCase()}</Link>
+                      <Link href={`/dashboard/orders/${order.id}`} title={order.id} className="button-secondary">{orderDisplayCode({ id: order.id, sourceSystem: order.source_system, externalId: order.external_id })}</Link>
                     </td>
                     <td role="cell" data-label="Distribuidora" className="font-medium text-slate-950">
                       {distributor?.name ?? "—"}
                     </td>
                     <td role="cell" data-label="Fecha despacho" className="mobile-priority text-slate-600">
-                      {order.estimated_dispatch_date ? new Date(`${order.estimated_dispatch_date}T00:00:00`).toLocaleDateString("es-AR") : "—"}
+                      {formatOrderDate(order.estimated_dispatch_date)}
                     </td>
                     <td role="cell" data-label="Estado" className="mobile-priority">
                       <OrderStatusBadge status={order.status as OrderStatus} />

@@ -9,6 +9,8 @@ import { hasRole, requireUserProfile } from "@/lib/auth/session";
 import { getOrderDeliveryPallets, getOrderDeliveryReceipts } from "@/lib/deliveries/queries";
 import { canAttachDeliveryReceipt } from "@/lib/deliveries/receipts";
 import { getDispatchOrderDetail } from "@/lib/orders/queries";
+import { orderDisplayCode } from "@/lib/orders/display";
+import { OrderProgress } from "@/components/orders/order-progress";
 
 export const metadata: Metadata = { title: "Detalle de entrega | TrazFlow" };
 
@@ -20,10 +22,12 @@ export default async function DeliveryDetailPage({ params }: { params: Promise<{
     getDispatchOrderDetail(id), getOrderDeliveryPallets(id), getOrderDeliveryReceipts(id),
   ]);
   if (!order || order.driverId !== profile.id) notFound();
+  const orderCode = orderDisplayCode({ id: order.id, sourceSystem: order.origin?.sourceSystem, externalId: order.origin?.externalId });
   return <div className="app-page">
-    <PageHeader title="Confirmar entrega" description={`Destinatario: ${order.distributorName}`} action={<div className="flex flex-wrap gap-2"><Link href={`/dashboard/orders/${order.id}/remito`} className="button-secondary">Ver remito</Link><Link href="/dashboard/deliveries" className="button-secondary">Volver</Link></div>} />
+    <PageHeader title={`Entrega · ${orderCode}`} description={`Destinatario: ${order.distributorName}`} action={<div className="flex flex-wrap gap-2"><Link href={`/dashboard/orders/${order.id}/remito`} className="button-secondary">Ver remito</Link><Link href="/dashboard/deliveries" className="button-secondary">Volver</Link></div>} />
+    <OrderProgress status={order.status} />
     <div className="space-y-5">
-      <DeliveryPanel orderId={order.id} pallets={pallets} canDeliver={order.status === "confirmed"} />
+      <DeliveryPanel orderId={order.id} orderCode={orderCode} status={order.status} pallets={pallets} canDeliver={order.status === "confirmed"} />
       <DeliveryReceiptUpload orderId={order.id} companyId={profile.companyId} receipts={receipts}
         canAttach={canAttachDeliveryReceipt(order.status)} />
     </div>

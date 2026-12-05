@@ -5,6 +5,8 @@ import { getDistributorStockAlerts } from "@/lib/stock-alerts/queries";
 import { EmptyState, OperationCard, OperationProgress, OrderStatusBadge, PageHeader, SectionHeader } from "@/components/ui/design-system";
 import type { OrderStatus } from "@/lib/types";
 import Link from "next/link";
+import { orderDisplayCode } from "@/lib/orders/display";
+import { AutoRefresh } from "@/components/ui/auto-refresh";
 import { redirect } from "next/navigation";
 import { LogisticsOverview } from "@/components/dashboard/logistics-overview";
 import { CreatedOrderNotice } from "@/components/ui/feedback";
@@ -17,7 +19,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   if (hasRole(profile, "warehouse_operator")) {
     const supabase = await createClient();
-    let query = supabase.from("dispatch_orders").select("id, status, distributors ( name ), order_pallets ( validated_at )").order("created_at", { ascending: true });
+    let query = supabase.from("dispatch_orders").select("id, status, source_system, external_id, distributors ( name ), order_pallets ( validated_at )").order("created_at", { ascending: true });
     query = query.eq("company_id", profile.companyId).in("status", ["draft", "validating", "has_discrepancy"]);
     const { data: orders } = await query;
 
@@ -25,6 +27,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     const assignedOrders = (orders ?? []).filter((order) => (order.order_pallets ?? []).length > 0);
     return (
       <div className="app-page">
+        {/* Las órdenes que logística arma aparecen solas. */}
+        <AutoRefresh />
         <PageHeader title={heading} description="Seleccioná una orden para validar los pallets mediante cámara o ingresando su código." />
         {assignedOrders.length > 0 ? (
           <section className="section-stack">
@@ -40,7 +44,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                     href={`/dashboard/orders/${order.id}`}
                     className="surface operation-card"
                   >
-                    <OperationCard code={order.id.slice(0, 8).toUpperCase()} title={distributor?.name ?? "Distribuidor sin nombre"}
+                    <OperationCard code={orderDisplayCode({ id: order.id, sourceSystem: order.source_system, externalId: order.external_id })} title={distributor?.name ?? "Distribuidor sin nombre"}
                       status={<OrderStatusBadge status={order.status as OrderStatus} />}>
                       <OperationProgress completed={validated} total={pallets.length} label="pallets confirmados" />
                     </OperationCard>

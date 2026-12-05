@@ -13,8 +13,18 @@ import { Badge, EmptyState, InlineAlert, OperationProgress } from "@/components/
 import { ScanButton } from "@/components/ui/scan-button";
 import { confirmDeliveryPallet } from "@/lib/deliveries/actions";
 import type { DeliveryDiscrepancyType, DeliveryPallet, DeliveryResult } from "@/lib/deliveries/types";
+import { deliveryClosingSummary, deliveryFeedback, feedbackVibration, hasItemDifference, type DeliveryFeedback } from "@/lib/deliveries/feedback";
+import { ScanFeedback } from "@/components/deliveries/scan-feedback";
+import type { OrderStatus } from "@/lib/types";
 
-export function DeliveryPanel({ orderId, pallets, canDeliver }: { orderId: string; pallets: DeliveryPallet[]; canDeliver: boolean }) {
+export function DeliveryPanel({ orderId, orderCode, status, pallets, canDeliver }: {
+  orderId: string;
+  /** Número de la orden para mostrar (el del ERP si vino de ahí). */
+  orderCode?: string;
+  status?: OrderStatus;
+  pallets: DeliveryPallet[];
+  canDeliver: boolean;
+}) {
   const router = useRouter();
   const [scannerOpen, setScannerOpen] = useState(false);
   const [damaged, setDamaged] = useState(false);
@@ -25,6 +35,7 @@ export function DeliveryPanel({ orderId, pallets, canDeliver }: { orderId: strin
   const resolving = useRef(false);
   const [isResolving, startResolving] = useTransition();
   const [result, setResult] = useState<DeliveryResult | null>(null);
+  const [feedback, setFeedback] = useState<DeliveryFeedback | null>(null);
   const [isPending, startTransition] = useTransition();
   const processed = pallets.filter((pallet) => pallet.deliveryOutcome !== null).length;
   const hasDiscrepancy = pallets.some((pallet) => pallet.deliveryOutcome !== null && pallet.deliveryOutcome !== "delivered");
@@ -48,23 +59,29 @@ export function DeliveryPanel({ orderId, pallets, canDeliver }: { orderId: strin
   }, [pallets]);
 
   const submit = useCallback((code: string, difference: DeliveryDiscrepancyType | null, items?: ObservedPalletItem[]) => {
+    const expected = pallets.find((pallet) => pallet.qrCode === code)?.contents ?? [];
+    const withIssue = difference !== null || hasItemDifference(expected, items);
     startTransition(async () => {
       const response = await confirmDeliveryPallet(orderId, code, difference, items);
+      const next = deliveryFeedback(response, withIssue);
       setResult(response);
+      setFeedback(next);
+      // En el celular, una vibración confirma el resultado sin tener que mirar la pantalla.
+      navigator.vibrate?.(feedbackVibration(next.tone));
       setPendingScan(null);
       setManualCode("");
       router.refresh();
     });
-  }, [orderId, router]);
+  }, [orderId, pallets, router]);
 
   return <div className="space-y-5">
     <div className="grid gap-5 lg:grid-cols-[minmax(0,360px)_1fr]">
       <ScanButton disabled={!canDeliver || isPending || isResolving || pallets.length === 0} busy={isPending}
-        onClick={() => { setResult(null); setScannerOpen(true); }}
+        onClick={() => { setResult(null); setFeedback(null); setScannerOpen(true); }}
         label="Escanear pallet en la entrega" busyLabel="Registrando…" />
       <div className="surface p-5">
         <div className="flex items-center justify-between gap-3">
-          <div><p className="text-xs font-bold tracking-[0.08em] text-stone-500">PROGRESO</p><p className="mt-1 font-mono font-bold">{orderId.slice(0, 8).toUpperCase()}</p></div>
+          <div><p className="text-xs font-bold tracking-[0.08em] text-stone-500">PROGRESO</p><p className="mt-1 font-mono font-bold">{orderCode ?? orderId.slice(0, 8).toUpperCase()}</p></div>
           <Badge tone={hasDiscrepancy ? "danger" : processed === pallets.length ? "success" : "warning"}>{processed} / {pallets.length}</Badge>
         </div>
         <OperationProgress completed={processed} total={pallets.length} label="pallets procesados" />
@@ -78,8 +95,10 @@ export function DeliveryPanel({ orderId, pallets, canDeliver }: { orderId: strin
       <button className="button-secondary" disabled={!manualCode.trim() || isPending || isResolving}>Consultar</button>
     </form>}
     {scanError && <InlineAlert variant="danger">No se pudo consultar el código. Intentá nuevamente.</InlineAlert>}
-    {!canDeliver && <InlineAlert>La entrega ya fue cerrada o la orden todavía no está en tránsito.</InlineAlert>}
-    {result && <InlineAlert variant={["delivered", "already_processed", "surplus_recorded"].includes(result.outcome) ? "success" : "danger"}>{result.message}</InlineAlert>}
+    {feedback && <ScanFeedback feedback={feedback} />}
+    {!canDeliver && (status === "delivered" || status === "delivered_with_discrepancy"
+      ? <InlineAlert variant={status === "delivered" ? "success" : "warning"}>{deliveryClosingSummary(pallets)} Logística ya puede verla{status === "delivered_with_discrepancy" ? ", con las incidencias registradas" : ""}.</InlineAlert>
+      : <InlineAlert>La orden todavía no está en tránsito: depósito tiene que confirmar el despacho.</InlineAlert>)}
     {result?.pallet && <PalletScanDetails key={`${result.pallet.qrCode}:${result.outcome}`} qrCode={result.pallet.qrCode} />}
 
     {pallets.length === 0 ? <EmptyState title="Entrega sin pallets" description="No hay pallets esperados para procesar." /> :

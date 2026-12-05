@@ -49,6 +49,8 @@ function PalletRow({ pallet, layouts }: { pallet: OrderPalletValidation; layouts
 
 type PalletValidationPanelProps = {
   orderId: string;
+  /** Número de la orden para mostrar (el del ERP si vino de ahí); sin valor, el comienzo del id. */
+  orderCode?: string;
   layouts: Record<string, WarehouseLayout>;
   pallets: OrderPalletValidation[];
   dispatchDiscrepancies: OrderDispatchDiscrepancy[];
@@ -57,6 +59,7 @@ type PalletValidationPanelProps = {
 
 export function PalletValidationPanel({
   orderId,
+  orderCode,
   layouts,
   pallets,
   dispatchDiscrepancies,
@@ -177,7 +180,7 @@ export function PalletValidationPanel({
         </div>
         <div className="surface p-5">
           <h2 className="text-sm font-bold tracking-[0.08em] text-stone-500">ESTADO DE LA ORDEN</h2>
-          <div className="mt-4 flex items-center justify-between"><p className="font-mono font-bold">{orderId.slice(0, 8).toUpperCase()}</p><Badge tone={missingPallets.length === 0 ? "success" : "warning"}>{missingPallets.length === 0 ? "COMPLETA" : `${missingPallets.length} PENDIENTES`}</Badge></div>
+          <div className="mt-4 flex items-center justify-between"><p className="font-mono font-bold">{orderCode ?? orderId.slice(0, 8).toUpperCase()}</p><Badge tone={missingPallets.length === 0 ? "success" : "warning"}>{missingPallets.length === 0 ? "COMPLETA" : `${missingPallets.length} PENDIENTES`}</Badge></div>
           <OperationProgress completed={validatedCount} total={pallets.length} label="pallets confirmados" />
         </div>
       </div>

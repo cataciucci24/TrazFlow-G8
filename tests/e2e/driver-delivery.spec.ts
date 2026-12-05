@@ -47,7 +47,7 @@ test(`el chofer procesa un QR y la entrega queda cerrada (${viewport.width}px)`,
   });
   await test.step('Abrir la orden asignada', async () => {
     await page.getByRole('link').filter({ hasText: 'Destinatario Demo' }).click();
-    await expect(page.getByRole('heading', { name: 'Confirmar entrega' })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole('heading', { name: /^Entrega · / })).toBeVisible({ timeout: 60_000 });
     await expect(page.getByText('0 / 1', { exact: true })).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath('delivery.png'), fullPage: true });
@@ -80,7 +80,7 @@ test(`el chofer procesa un QR y la entrega queda cerrada (${viewport.width}px)`,
   });
   await test.step('La entrega cerrada desaparece de pendientes', async () => {
     await page.getByRole('link', { name: 'Volver', exact: true }).click();
-    await expect(page.getByText('No tenés entregas asignadas')).toBeVisible();
+    await expect(page.getByText('No tenés entregas pendientes')).toBeVisible();
     await present(4000);
   });
 });
