@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { QrLabelBand } from "@/components/qr/qr-label-band";
 import type { Pallet } from "@/lib/types";
 import { palletLabelContent } from "@/lib/pallet-labels/selection";
+import { renderBrandedQr } from "@/lib/qr/branded-qr";
 
 type LabelSize = "standard" | "compact";
 
@@ -31,11 +33,8 @@ function PalletLabel({ pallet }: { pallet: Pallet }) {
   useEffect(() => {
     let active = true;
     async function renderQr() {
-      const { BrowserQRCodeSvgWriter } = await import("@zxing/browser");
+      const svg = await renderBrandedQr(content.qrValue, 320, `Código QR del pallet ${content.readableCode}`);
       if (!active) return;
-      const svg = new BrowserQRCodeSvgWriter().write(content.qrValue, 320, 320);
-      svg.setAttribute("role", "img");
-      svg.setAttribute("aria-label", `Código QR del pallet ${content.readableCode}`);
       qrRef.current?.replaceChildren(svg);
     }
     void renderQr();
@@ -43,6 +42,7 @@ function PalletLabel({ pallet }: { pallet: Pallet }) {
   }, [content.qrValue, content.readableCode]);
 
   return <article className="pallet-label">
+    <QrLabelBand kind="pallet" />
     <div ref={qrRef} className="pallet-label-qr" />
     <p className="pallet-label-code">{content.readableCode}</p>
     <dl className="pallet-label-data">

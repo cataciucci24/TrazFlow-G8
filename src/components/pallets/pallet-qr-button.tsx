@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 
 import { InlineAlert, LoadingState } from "@/components/ui/design-system";
 import { Modal } from "@/components/ui/modal";
+import { QrLabelBand } from "@/components/qr/qr-label-band";
 import { palletLabelContent } from "@/lib/pallet-labels/selection";
+import { QR_BRAND_COLOR, QR_BRAND_ICON_PATHS, QR_LABEL_KINDS, renderBrandedQr } from "@/lib/qr/branded-qr";
 import type { Pallet } from "@/lib/types";
 
 /** Botón que muestra el QR y descarga la misma información que contiene la etiqueta impresa. */
@@ -51,18 +53,48 @@ function PalletQrModal({ pallet, onClose }: { pallet: Pallet; onClose: () => voi
     const label = document.createElementNS(namespace, "svg");
     const content = palletLabelContent(pallet);
     label.setAttribute("xmlns", namespace);
-    label.setAttribute("viewBox", "0 0 760 440");
+    label.setAttribute("viewBox", "0 0 760 504");
     label.setAttribute("width", "760");
-    label.setAttribute("height", "440");
+    label.setAttribute("height", "504");
 
     const background = document.createElementNS(namespace, "rect");
     background.setAttribute("width", "760");
-    background.setAttribute("height", "440");
+    background.setAttribute("height", "504");
     background.setAttribute("rx", "16");
     background.setAttribute("fill", "white");
     background.setAttribute("stroke", "#1f2937");
     background.setAttribute("stroke-width", "3");
     label.append(background);
+
+    // Franja PALLET: la misma que la etiqueta impresa, para distinguir nuestros QR de los demás del depósito.
+    const band = document.createElementNS(namespace, "path");
+    band.setAttribute("d", "M16 0h728a16 16 0 0 1 16 16v48H0V16A16 16 0 0 1 16 0Z");
+    band.setAttribute("fill", QR_LABEL_KINDS.pallet.background);
+    label.append(band);
+    const mark = document.createElementNS(namespace, "g");
+    mark.setAttribute("transform", "translate(30 14)");
+    const markBox = document.createElementNS(namespace, "rect");
+    markBox.setAttribute("width", "36");
+    markBox.setAttribute("height", "36");
+    markBox.setAttribute("rx", "8");
+    markBox.setAttribute("fill", QR_BRAND_COLOR);
+    const markIcon = document.createElementNS(namespace, "g");
+    markIcon.setAttribute("transform", "translate(6.84 6.84) scale(0.93)");
+    markIcon.setAttribute("fill", "none");
+    markIcon.setAttribute("stroke", "white");
+    markIcon.setAttribute("stroke-width", "2.3");
+    markIcon.setAttribute("stroke-linecap", "round");
+    markIcon.setAttribute("stroke-linejoin", "round");
+    for (const d of QR_BRAND_ICON_PATHS) {
+      const path = document.createElementNS(namespace, "path");
+      path.setAttribute("d", d);
+      markIcon.append(path);
+    }
+    mark.append(markBox, markIcon);
+    label.append(mark);
+
+    const body = document.createElementNS(namespace, "g");
+    body.setAttribute("transform", "translate(0 64)");
 
     const qr = source.cloneNode(true) as SVGSVGElement;
     qr.setAttribute("x", "34");
@@ -71,9 +103,9 @@ function PalletQrModal({ pallet, onClose }: { pallet: Pallet; onClose: () => voi
     qr.setAttribute("height", "330");
     qr.setAttribute("viewBox", qr.getAttribute("viewBox") ?? "0 0 280 280");
     qr.removeAttribute("style");
-    label.append(qr);
+    body.append(qr);
 
-    const text = (value: string, x: number, y: number, size: number, weight = "400", color = "#111827") => {
+    const text = (value: string, x: number, y: number, size: number, weight = "400", color = "#111827", parent: SVGElement = body, anchor = "start") => {
       const node = document.createElementNS(namespace, "text");
       node.setAttribute("x", String(x));
       node.setAttribute("y", String(y));
@@ -81,9 +113,12 @@ function PalletQrModal({ pallet, onClose }: { pallet: Pallet; onClose: () => voi
       node.setAttribute("font-size", String(size));
       node.setAttribute("font-weight", weight);
       node.setAttribute("fill", color);
+      node.setAttribute("text-anchor", anchor);
       node.textContent = value;
-      label.append(node);
+      parent.append(node);
     };
+    text("TrazFlow", 78, 41, 22, "700", "white", label);
+    text(QR_LABEL_KINDS.pallet.text, 730, 42, 26, "800", "white", label, "end");
     const field = (name: string, value: string, y: number) => {
       text(name.toUpperCase(), 400, y, 16, "700", "#4b5563");
       text(value, 400, y + 32, 22, "600");
@@ -92,6 +127,7 @@ function PalletQrModal({ pallet, onClose }: { pallet: Pallet; onClose: () => voi
     field("Producto", content.product, 72);
     field("Lote", content.batch, 164);
     field("Cantidad", `${content.quantity ?? "—"} ${content.unit}`, 256);
+    label.append(body);
 
     const contents = new XMLSerializer().serializeToString(label);
     const url = URL.createObjectURL(new Blob([contents], { type: "image/svg+xml;charset=utf-8" }));
@@ -107,11 +143,8 @@ function PalletQrModal({ pallet, onClose }: { pallet: Pallet; onClose: () => voi
     let active = true;
     async function generateQr() {
       try {
-        const { BrowserQRCodeSvgWriter } = await import("@zxing/browser");
+        const svg = await renderBrandedQr(qrCode, 280, `Código QR del pallet ${qrCode}`);
         if (!active) return;
-        const svg = new BrowserQRCodeSvgWriter().write(qrCode, 280, 280);
-        svg.setAttribute("role", "img");
-        svg.setAttribute("aria-label", `Código QR del pallet ${qrCode}`);
         svg.style.maxWidth = "100%";
         svg.style.height = "auto";
         imageRef.current?.replaceChildren(svg);
@@ -130,7 +163,10 @@ function PalletQrModal({ pallet, onClose }: { pallet: Pallet; onClose: () => voi
       actions={<><button type="button" onClick={onClose} className="button-secondary">Cerrar</button><button type="button" onClick={downloadLabel} disabled={loading || error} className="button-primary">Descargar etiqueta</button></>}>
       {loading && <LoadingState label="Generando imagen QR…" />}
       {error && <InlineAlert variant="danger">No se pudo mostrar el QR. Cerrá e intentá nuevamente.</InlineAlert>}
-      <div ref={imageRef} className="mx-auto mt-4 w-fit bg-white" />
+      <div className="mx-auto mt-4 w-fit max-w-full">
+        {!loading && !error && <QrLabelBand kind="pallet" />}
+        <div ref={imageRef} className="bg-white" />
+      </div>
       <p className="mt-3 break-all font-mono text-xs">{qrCode}</p>
     </Modal>
   );
