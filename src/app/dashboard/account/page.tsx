@@ -15,7 +15,7 @@ import { PlanLimitNotice, UsageSummary } from "@/components/account/plan-usage";
 
 import styles from "@/components/account/account.module.css";
 
-export const metadata: Metadata = { title: "Cuenta y plan | TrazFlow" };
+export const metadata: Metadata = { title: "Mi cuenta: plan y pagos | TrazFlow" };
 
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ done?: string | string[] }> }) {
   const profile = await requireUserProfile();
@@ -25,7 +25,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const accessUntil = paidThrough(payments.payments, argentinaToday());
 
   return <div className={`app-page ${styles.page}`}>
-    <PageHeader title="Cuenta y plan" description="Consultá el plan de tu empresa y compará precios y límites según tu operación."
+    <PageHeader title="Plan y pagos" description="Consultá el plan de tu empresa, los pagos y los límites de tu operación."
       action={<Link href="/dashboard" className="button-secondary">Volver al inicio</Link>} />
     {params.done === "plan-changed" ? <InlineAlert variant="success">El plan de tu empresa se actualizó correctamente.</InlineAlert> : null}
     {params.done === "subscription-canceled" ? <InlineAlert variant="success">Cancelaste la suscripción. No se cobrará el próximo período.</InlineAlert> : null}

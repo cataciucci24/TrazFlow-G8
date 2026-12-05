@@ -34,7 +34,7 @@ for (const width of [320, 390, 768, 1280]) {
       await menu.click();
       const dialog = page.getByRole("dialog", { name: "Menú de navegación de TrazFlow" });
       await expect(dialog).toBeVisible();
-      await dialog.getByRole("link", { name: "Órdenes de despacho", exact: true }).click();
+      await dialog.getByRole("link", { name: /^Despachos/ }).click();
       await expect(dialog).not.toBeVisible();
       await expect(menu).toHaveAttribute("aria-expanded", "false");
       await menu.click();

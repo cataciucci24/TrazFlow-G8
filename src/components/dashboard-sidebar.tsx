@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
+import { getDashboardNavigation } from "@/lib/dashboard-navigation";
 import { LogoutButton } from "@/components/logout-button";
 import { BrandLogo } from "@/components/brand-mark";
 import type { UserRole } from "@/lib/types";
@@ -46,38 +47,10 @@ export function DashboardSidebar({ role, companyPlan }: DashboardSidebarProps) {
   }, [menuOpen]);
 
   const closeMenu = () => dialogRef.current?.close();
-  const isOrders = pathname.startsWith("/dashboard/orders");
-  const traceabilityShowsLots = pathname.startsWith("/dashboard/traceability") && searchParams.get("view") === "lotes";
-  const isPallets = pathname.startsWith("/dashboard/pallets") || (pathname.startsWith("/dashboard/traceability") && !traceabilityShowsLots);
-  const isLots = pathname.startsWith("/dashboard/lots") || traceabilityShowsLots;
-  const isInventory = pathname.startsWith("/dashboard/inventory") && !pathname.startsWith("/dashboard/inventory/count");
-  const isAlerts = pathname.startsWith("/dashboard/alerts");
-  const isStagnant = pathname.startsWith("/dashboard/stagnant");
-  const detailTitle = role === "warehouse_operator" ? "Confirmar despacho" : "Órdenes de despacho";
-
-  const links = role === "logistics_manager"
-    ? [
-        { href: "/dashboard", label: "Inicio", icon: <HomeIcon />, active: pathname === "/dashboard" },
-        { href: "/dashboard/orders", label: "Órdenes de despacho", icon: <OrdersIcon />, active: isOrders },
-        { href: "/dashboard/next-orders", label: "Próximos pedidos", icon: <OrdersIcon />, active: pathname.startsWith("/dashboard/next-orders") },
-        { href: "/dashboard/trip-planning", label: "Planificación de viajes", icon: <OrdersIcon />, active: pathname.startsWith("/dashboard/trip-planning") },
-        { href: "/dashboard/inventory", label: "Stock", icon: <InventoryIcon />, active: isInventory },
-        { href: "/dashboard/alerts", label: "Alertas", icon: <AlertIcon />, active: isAlerts },
-        { href: "/dashboard/pallets", label: "Pallets", icon: <PalletIcon />, active: isPallets },
-        { href: "/dashboard/lots", label: "Lotes", icon: <LotIcon />, active: isLots },
-        { href: "/dashboard/stagnant", label: "Mercadería inmovilizada", icon: <StagnantIcon />, active: isStagnant },
-        { href: "/dashboard/operators", label: "Operadores", icon: <OrdersIcon />, active: pathname.startsWith("/dashboard/operators") },
-        { href: "/dashboard/integrations", label: "Integración ERP", icon: <IntegrationIcon />, active: pathname.startsWith("/dashboard/integrations") },
-      ]
-    : role === "driver_operator"
-      ? [{ href: "/dashboard/deliveries", label: "Mis entregas", icon: <ScanIcon />, active: pathname.startsWith("/dashboard/deliveries") }]
-      : [{ href: "/dashboard", label: detailTitle, icon: <ScanIcon />, active: pathname === "/dashboard" || pathname.startsWith("/dashboard/orders/") }];
-
-  if (role === "warehouse_operator") links.push({ href: "/dashboard/pallets/armar", label: "Armar pallet", icon: <PalletIcon />, active: pathname.startsWith("/dashboard/pallets/armar") });
-
-  if (role !== "driver_operator") links.push({ href: "/dashboard/inventory/count", label: "Conteo de inventario", icon: <InventoryIcon />, active: pathname.startsWith("/dashboard/inventory/count") });
-
-  if (role !== "driver_operator") links.push({ href: "/dashboard/locations", label: "Ubicaciones", icon: <InventoryIcon />, active: pathname.startsWith("/dashboard/locations") });
+  const areas = getDashboardNavigation(role, pathname, searchParams.get("view"));
+  const accountArea = areas.find((area) => area.id === "account")!;
+  const icons = { home: <HomeIcon />, dispatch: <OrdersIcon />, inventory: <InventoryIcon />, monitoring: <AlertIcon />, company: <IntegrationIcon />, account: <UserIcon /> };
+  const links = areas.filter((area) => area.id !== "account");
 
   const navigation = (
     <nav className="px-3 py-5" aria-label="Navegación principal">
@@ -87,8 +60,8 @@ export function DashboardSidebar({ role, companyPlan }: DashboardSidebarProps) {
           <li key={link.href}>
             <Link href={link.href} onNavigate={closeMenu} aria-current={link.active ? "page" : undefined}
               className={`relative flex min-h-12 items-center gap-3 rounded-xl border px-3 py-3 text-sm leading-5 transition-colors ${link.active ? "border-[var(--brand-border)] bg-[var(--brand-soft)] font-bold text-[var(--brand-hover)] shadow-[var(--shadow)] before:absolute before:inset-y-3 before:left-0 before:w-1 before:rounded-r-full before:bg-[var(--brand)]" : "border-transparent font-medium text-stone-600 hover:bg-stone-100 hover:text-stone-950"}`}>
-              <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${link.active ? "bg-white text-[var(--brand)]" : "text-stone-500"}`}>{link.icon}</span>
-              <span>{link.label}</span>
+              <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${link.active ? "bg-white text-[var(--brand)]" : "text-stone-500"}`}>{icons[link.id]}</span>
+              <span className="min-w-0"><span className="block">{link.label}</span><span className="mt-0.5 block text-xs font-normal leading-4 text-[var(--muted)]">{link.description}</span></span>
             </Link>
           </li>
         ))}
@@ -99,24 +72,17 @@ export function DashboardSidebar({ role, companyPlan }: DashboardSidebarProps) {
   const account = (
     <div className="mt-auto shrink-0 border-t border-[var(--border)] bg-[var(--surface-subtle)] px-5 py-5">
       <p className="mb-3 text-[11px] font-bold tracking-[0.12em] text-[var(--muted)]">TU CUENTA</p>
-      {role === "logistics_manager" ? <Link href="/dashboard/account" onNavigate={closeMenu}
-        aria-current={pathname.startsWith("/dashboard/account") ? "page" : undefined}
-        aria-label="Tu cuenta: ver plan de la empresa" className={`account-link ${pathname.startsWith("/dashboard/account") ? "account-link-active" : ""}`}>
+      <Link href={accountArea.href} onNavigate={closeMenu}
+        aria-current={accountArea.active ? "page" : undefined}
+        aria-label="Mi cuenta" className={`account-link ${accountArea.active ? "account-link-active" : ""}`}>
         <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${roleDetail.tone}`}><UserIcon /></span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold text-stone-900">{roleDetail.label}</span>
-          <span className="mt-1 block text-xs text-[var(--muted)]">{companyPlan?.available ? companyPlan.plan ? `Plan actual: ${companyPlan.plan.name}` : "Sin plan asignado" : "Plan no disponible"}</span>
-          <span className="mt-1 block text-xs font-bold text-[var(--brand)]">Cuenta y plan</span>
+          <span className="block text-sm font-semibold text-stone-900">Mi cuenta</span>
+          <span className="mt-1 block text-xs text-[var(--muted)]">{roleDetail.label}</span>
+          <span className="mt-1 block text-xs text-[var(--muted)]">{role === "logistics_manager" && companyPlan?.available && companyPlan.plan ? `Plan ${companyPlan.plan.name} · Seguridad` : accountArea.description}</span>
         </span>
         <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 shrink-0 fill-none stroke-current" strokeWidth="2"><path d="m9 5 7 7-7 7" /></svg>
-      </Link> : <div className="mb-4 flex items-center gap-3">
-        <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${roleDetail.tone}`}><ScanIcon /></span>
-        <div>
-          <p className="text-sm font-semibold text-stone-900">{roleDetail.label}</p>
-          <p className="text-xs text-[var(--muted)]">Rol activo</p>
-        </div>
-      </div>}
-      <Link href="/dashboard/security" onNavigate={closeMenu} aria-current={pathname === "/dashboard/security" ? "page" : undefined} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100"><UserIcon /> Seguridad personal</Link>
+      </Link>
       <LogoutButton className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-950">
         <LogoutIcon /> Cerrar sesión
       </LogoutButton>
@@ -137,8 +103,8 @@ export function DashboardSidebar({ role, companyPlan }: DashboardSidebarProps) {
         <div className="flex h-[76px] shrink-0 items-center border-b border-[var(--border)] px-6">
           <Link href="/dashboard" aria-label="TrazFlow, inicio" className="rounded-lg"><BrandLogo /></Link>
         </div>
-        <div className="flex min-h-0 flex-1 flex-col">
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{navigation}</div>
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+          <div className="flex-1">{navigation}</div>
           {account}
         </div>
       </aside>
@@ -154,8 +120,8 @@ export function DashboardSidebar({ role, companyPlan }: DashboardSidebarProps) {
             <Link href="/dashboard" onNavigate={closeMenu} aria-label="TrazFlow, inicio" className="rounded-lg"><BrandLogo /></Link>
           </div>
           <h2 id="dashboard-menu-title" className="sr-only">Menú de navegación de TrazFlow</h2>
-          <div className="flex min-h-0 flex-1 flex-col">
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{navigation}</div>
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+            <div className="flex-1">{navigation}</div>
             {account}
           </div>
         </div>
@@ -180,28 +146,12 @@ function OrdersIcon() {
   return <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 fill-none stroke-current" strokeWidth="2"><path d="M5 4h14v16H5z" /><path d="M8 8h8M8 12h8M8 16h5" /></svg>;
 }
 
-function PalletIcon() {
-  return <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 fill-none stroke-current" strokeWidth="2"><path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5z" /><path d="m4 8.5 8 4.5 8-4.5M12 13v7" /></svg>;
-}
-
 function AlertIcon() {
   return <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 fill-none stroke-current" strokeWidth="2"><path d="M12 3a6 6 0 0 0-6 6v3.5L4 16h16l-2-3.5V9a6 6 0 0 0-6-6Z" /><path d="M10 20h4" /></svg>;
 }
 
-function LotIcon() {
-  return <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 fill-none stroke-current" strokeWidth="2"><path d="M5 4h14v16H5z" /><path d="M8 8h8M8 12h8M8 16h5" /></svg>;
-}
-
-function ScanIcon() {
-  return <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 fill-none stroke-current" strokeWidth="2"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4M8 8h3v3H8zM13 8h3v3h-3zM8 13h3v3H8zM13 13h3v3h-3z" /></svg>;
-}
-
 function IntegrationIcon() {
   return <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 fill-none stroke-current" strokeWidth="2"><path d="M4 7h11M12 4l3 3-3 3" /><path d="M20 17H9M12 14l-3 3 3 3" /></svg>;
-}
-
-function StagnantIcon() {
-  return <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 fill-none stroke-current" strokeWidth="2"><path d="m12 4 9 16H3z" /><path d="M12 9v5M12 18h.01" /></svg>;
 }
 
 function LogoutIcon() {

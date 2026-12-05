@@ -14,8 +14,8 @@ for (const width of [390, 768, 1280]) {
     await page.getByRole("button", { name: "Ingresar", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Centro de control" })).toBeVisible({ timeout: 60_000 });
     if (width < 1024) await page.getByRole("button", { name: "Menú", exact: true }).click();
-    await page.getByRole("link", { name: "Tu cuenta: ver plan de la empresa", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Cuenta y plan", exact: true })).toBeVisible({ timeout: 60_000 });
+    await page.getByRole("link", { name: "Mi cuenta", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Plan y pagos", exact: true })).toBeVisible({ timeout: 60_000 });
     const current = page.getByRole("region", { name: "Plan actual", exact: true });
     await expect(current.getByText("Sin plan asignado", { exact: true })).toBeVisible();
     const starter = page.getByRole("article", { name: "Starter", exact: true });
@@ -166,7 +166,7 @@ test("el chofer no accede al catálogo comercial", async ({ page, request }) => 
   await expect(page.getByRole("heading", { name: "Mis entregas", exact: true })).toBeVisible({ timeout: 60_000 });
   await page.goto("/dashboard/account?selectedPlan=starter");
   await expect(page).toHaveURL(/\/dashboard\/deliveries$/);
-  await expect(page.getByRole("link", { name: "Tu cuenta: ver plan de la empresa", exact: true })).toHaveCount(0);
+  await expect(page.locator('a[href="/dashboard/account"]')).toHaveCount(0);
   await page.goto("/dashboard/account/review?selectedPlan=starter");
   await expect(page).toHaveURL(/\/dashboard\/deliveries$/);
 
