@@ -3,27 +3,53 @@ import type { AssignedDelivery, DeliveryPallet } from "@/lib/deliveries/types";
 import type { DeliveryReceiptSummary } from "@/lib/deliveries/receipts";
 import type { OrderStatus } from "@/lib/types";
 import { isProductUnit } from "@/lib/pallets/units";
+import { orderDisplayCode } from "@/lib/orders/display";
+import { argentinaToday } from "@/lib/plans/payments";
+
+const DELIVERY_COLUMNS = "id, status, estimated_dispatch_date, source_system, external_id, distributors ( name ), order_pallets ( delivery_outcome )";
+
+type DeliveryRow = {
+  id: string; status: string; estimated_dispatch_date: string; source_system: string | null; external_id: string | null;
+  distributors: { name: string } | { name: string }[] | null;
+  order_pallets: { delivery_outcome: string | null }[] | null;
+};
+
+function toAssignedDelivery(row: DeliveryRow): AssignedDelivery {
+  const recipient = Array.isArray(row.distributors) ? row.distributors[0] : row.distributors;
+  const pallets = row.order_pallets ?? [];
+  return {
+    id: row.id,
+    code: orderDisplayCode({ id: row.id, sourceSystem: row.source_system, externalId: row.external_id }),
+    recipientName: recipient?.name ?? "Destinatario sin nombre",
+    status: row.status as OrderStatus,
+    estimatedDispatchDate: row.estimated_dispatch_date,
+    palletCount: pallets.length,
+    processedCount: pallets.filter((item) => item.delivery_outcome !== null).length,
+  };
+}
 
 export async function getAssignedDeliveries(driverId: string): Promise<AssignedDelivery[]> {
   const supabase = await createClient();
   const { data, error } = await supabase.from("dispatch_orders")
-    .select("id, status, estimated_dispatch_date, distributors ( name ), order_pallets ( delivery_outcome )")
+    .select(DELIVERY_COLUMNS)
     .eq("driver_id", driverId)
     .eq("status", "confirmed")
     .order("estimated_dispatch_date", { ascending: true });
   if (error) throw new Error("No se pudieron consultar las entregas asignadas.", { cause: error });
-  return (data ?? []).map((row) => {
-    const recipient = Array.isArray(row.distributors) ? row.distributors[0] : row.distributors;
-    const pallets = row.order_pallets ?? [];
-    return {
-      id: row.id,
-      recipientName: recipient?.name ?? "Destinatario sin nombre",
-      status: row.status as OrderStatus,
-      estimatedDispatchDate: row.estimated_dispatch_date,
-      palletCount: pallets.length,
-      processedCount: pallets.filter((item) => item.delivery_outcome !== null).length,
-    };
-  });
+  return ((data ?? []) as DeliveryRow[]).map(toAssignedDelivery);
+}
+
+/** Entregas que el chofer cerró hoy (hora argentina): para que no desaparezcan de su pantalla al terminar. */
+export async function getDeliveredToday(driverId: string, today = argentinaToday()): Promise<AssignedDelivery[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("dispatch_orders")
+    .select(DELIVERY_COLUMNS)
+    .eq("driver_id", driverId)
+    .in("status", ["delivered", "delivered_with_discrepancy"])
+    .gte("delivered_at", `${today}T00:00:00-03:00`)
+    .order("delivered_at", { ascending: false });
+  if (error) throw new Error("No se pudieron consultar las entregas de hoy.", { cause: error });
+  return ((data ?? []) as DeliveryRow[]).map(toAssignedDelivery);
 }
 
 type DeliveryPalletRow = {

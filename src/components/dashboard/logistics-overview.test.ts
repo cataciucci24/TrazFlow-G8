@@ -59,6 +59,8 @@ function harness(role: UserRole = "logistics_manager", stockData: StockAlertsRes
       if (name === "@/lib/stock-alerts/queries") return { getDistributorStockAlerts: async (...args: unknown[]) => { calls.push({ name: "stock", args }); return stockData; } };
       if (name === "@/lib/supabase/server") return { createClient: async () => ({ from: (...args: unknown[]) => { calls.push({ name: "from", args }); return args[0] === "distributor_users" ? distributorLinkQuery : query; } }) };
       if (name === "next/link") return function TestLink({ children, href, ...props }: { children: ReactNode; href: string }) { return createElement("a", { ...props, href }, children); };
+      // AutoRefresh necesita el router de Next montado; en este render estático no hace nada.
+      if (name === "@/components/ui/auto-refresh") return { AutoRefresh: () => null };
       if (name === "next/form") return function TestForm({ children, ...props }: { children: ReactNode }) { return createElement("form", props, children); };
       if (name.startsWith("@/")) {
         const base = resolve(root, name.slice(2));

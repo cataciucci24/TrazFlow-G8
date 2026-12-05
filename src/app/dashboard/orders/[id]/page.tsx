@@ -12,6 +12,9 @@ import { getBatchPickingPolicy } from "@/lib/erp-stock/queries";
 import { sortPalletsForPicking } from "@/lib/pallets/picking";
 import { formatPalletLocation } from "@/lib/locations/format";
 import { ORDER_STATUS_LABELS } from "@/lib/orders/labels";
+import { orderDisplayCode } from "@/lib/orders/display";
+import { OrderProgress } from "@/components/orders/order-progress";
+import { AutoRefresh } from "@/components/ui/auto-refresh";
 import { AssociatePalletsForm } from "@/components/orders/associate-pallets-form";
 import { ConfirmDispatchButton } from "@/components/orders/confirm-dispatch-button";
 import { DissociatePalletButton } from "@/components/orders/dissociate-pallet-button";
@@ -60,6 +63,7 @@ export default async function DispatchOrderDetailPage({
   const { driver: driverResult } = await searchParams;
 
   if (!order) notFound();
+  const orderCode = orderDisplayCode({ id: order.id, sourceSystem: order.origin?.sourceSystem, externalId: order.origin?.externalId });
 
   const canAssociate = isLogisticsManager && order.status === "draft";
   const needsPalletValidations = isWarehouseOperator || canAssociate;
@@ -111,9 +115,11 @@ export default async function DispatchOrderDetailPage({
   if (isWarehouseOperator) {
     return (
       <div className="app-page">
-        <PageHeader title="Confirmar despacho" description="Validá los pallets asignados antes de confirmar la salida." action={<Link href="/dashboard" className="button-secondary">Volver</Link>} />
+        <PageHeader title="Confirmar despacho" description={`Orden ${orderCode} · Destino: ${order.distributorName}. Validá los pallets antes de confirmar la salida.`} action={<Link href="/dashboard" className="button-secondary">Volver</Link>} />
+        <OrderProgress status={order.status} />
         <PalletValidationPanel
           orderId={order.id}
+          orderCode={orderCode}
           layouts={warehouseLayouts}
           pallets={palletValidations}
           dispatchDiscrepancies={dispatchDiscrepancies}
@@ -128,7 +134,9 @@ export default async function DispatchOrderDetailPage({
 
   return (
     <div className="app-page">
-      <PageHeader title="Detalle de orden" description={`Código ${order.id}`} action={<div className="flex flex-wrap gap-2">{isDispatched(order.status) && <DispatchNoteLink orderId={order.id} />}<Link href="/dashboard/orders" className="button-secondary">Volver</Link></div>} />
+      <AutoRefresh />
+      <PageHeader title={`Orden ${orderCode}`} description={`Destino: ${order.distributorName}`} action={<div className="flex flex-wrap gap-2">{isDispatched(order.status) && <DispatchNoteLink orderId={order.id} />}<Link href="/dashboard/orders" className="button-secondary">Volver</Link></div>} />
+      <OrderProgress status={order.status} />
       {driverResult === "assigned" && <InlineAlert variant="success">Chofer asignado correctamente.</InlineAlert>}
       {driverResult === "error" && <InlineAlert variant="danger">No se pudo asignar el chofer. Verificá que esté activo y pertenezca a tu empresa.</InlineAlert>}
 

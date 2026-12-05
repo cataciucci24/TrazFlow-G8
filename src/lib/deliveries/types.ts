@@ -38,6 +38,8 @@ export type DeliveryResult = {
 
 export type AssignedDelivery = {
   id: string;
+  /** Número de la orden para mostrar, el mismo que ven logística y depósito (ver `orderDisplayCode`). */
+  code: string;
   recipientName: string;
   status: OrderStatus;
   estimatedDispatchDate: string;
