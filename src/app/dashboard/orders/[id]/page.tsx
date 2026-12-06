@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArrowLeft, PackagePlus, Printer } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 
 import { hasRole, requireUserProfile } from "@/lib/auth/session";
@@ -12,7 +13,7 @@ import { getBatchPickingPolicy } from "@/lib/erp-stock/queries";
 import { sortPalletsForPicking } from "@/lib/pallets/picking";
 import { formatPalletLocation } from "@/lib/locations/format";
 import { ORDER_STATUS_LABELS } from "@/lib/orders/labels";
-import { orderDisplayCode } from "@/lib/orders/display";
+import { formatOrderDate, orderDisplayCode } from "@/lib/orders/display";
 import { OrderProgress } from "@/components/orders/order-progress";
 import { AutoRefresh } from "@/components/ui/auto-refresh";
 import { AssociatePalletsForm } from "@/components/orders/associate-pallets-form";
@@ -28,10 +29,15 @@ import {
 import { getOrderScanHistory } from "@/lib/scans/queries";
 import { getOrderNotifications } from "@/lib/order-notifications/queries";
 import { getWarehouseLayouts } from "@/lib/warehouses/queries";
-import { ErpOriginCell } from "@/components/erp/erp-origin";
-import { DispatchNoteLink } from "@/components/dispatch-notes/dispatch-note-view";
+import { OrderOrigin } from "@/components/orders/order-origin";
+import { OrderLinesPanel } from "@/components/orders/order-lines-panel";
+import { OrderNotificationsColumns } from "@/components/orders/order-notifications-columns";
 import { isDispatched } from "@/lib/dispatch-notes/types";
-import { OrderStatusBadge, EmptyState, InlineAlert, PageHeader, PalletStatusBadge, SectionHeader, TableShell } from "@/components/ui/design-system";
+import { MAX_LABELS } from "@/lib/orders/row-actions";
+import { differenceWarning } from "@/lib/orders/lines";
+import {
+  OrderStatusBadge, EmptyState, Facts, InlineAlert, PageHeader, Panel, PalletStatusBadge, SectionHeader, TabNav, TableShell,
+} from "@/components/ui/design-system";
 
 export const metadata: Metadata = {
   title: "Detalle de orden | TrazFlow",
@@ -42,7 +48,7 @@ export default async function DispatchOrderDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ driver?: string }>;
+  searchParams: Promise<{ driver?: string; tab?: string }>;
 }) {
   const profile = await requireUserProfile();
 
@@ -60,13 +66,14 @@ export default async function DispatchOrderDetailPage({
 
   const { id } = await params;
   const order = await getDispatchOrderDetail(id);
-  const { driver: driverResult } = await searchParams;
+  const { driver: driverResult, tab: requestedTab } = await searchParams;
 
   if (!order) notFound();
   const orderCode = orderDisplayCode({ id: order.id, sourceSystem: order.origin?.sourceSystem, externalId: order.origin?.externalId });
 
   const canAssociate = isLogisticsManager && order.status === "draft";
-  const needsPalletValidations = isWarehouseOperator || canAssociate;
+  // Logística también las lee: el detalle muestra cuántos pallets se validaron.
+  const needsPalletValidations = isWarehouseOperator || isLogisticsManager;
 
   const canSeeNotifications = isLogisticsManager || isWarehouseOperator;
   // TRZ-100: pedido vs. armado, solo para órdenes del ERP y con la integración activa.
@@ -132,81 +139,74 @@ export default async function DispatchOrderDetailPage({
     );
   }
 
+  // Rediseño: pestañas por URL. Una orden del ERP abre en "Pedido" (como el prototipo); una manual, en "Pallets".
+  const tabs = [...(linesComparison ? ["pedido"] : []), "pallets", "notificaciones"] as const;
+  type Tab = (typeof tabs)[number];
+  const tab: Tab = (tabs as readonly string[]).includes(requestedTab ?? "") ? requestedTab as Tab : tabs[0];
+  const tabHref = (value: string) => `/dashboard/orders/${order.id}?tab=${value}`;
+  const validatedCount = palletValidations.filter((pallet) => pallet.validatedAt).length;
+  const printableIds = [...new Set(associatedPallets.map((pallet) => pallet.id))].slice(0, MAX_LABELS);
+  const printHref = printableIds.length ? `/dashboard/pallets/print?ids=${printableIds.join(",")}` : null;
+  const mismatchedLines = linesComparison?.hasLines ? linesComparison.rows.filter((row) => row.difference !== 0) : [];
+
   return (
     <div className="app-page">
       <AutoRefresh />
-      <PageHeader title={`Orden ${orderCode}`} description={`Destino: ${order.distributorName}`} action={<div className="flex flex-wrap gap-2">{isDispatched(order.status) && <DispatchNoteLink orderId={order.id} />}<Link href="/dashboard/orders" className="button-secondary">Volver</Link></div>} />
-      <OrderProgress status={order.status} />
+      <PageHeader
+        title="Detalle de orden"
+        description={`Código ${orderCode} · ${order.distributorName} · despacho ${formatOrderDate(order.estimatedDispatchDate)}`}
+        status={<OrderStatusBadge status={order.status} />}
+        action={<>
+          <Link href="/dashboard/orders" className="button-secondary"><ArrowLeft aria-hidden="true" />Volver</Link>
+          {isDispatched(order.status) ? <a href={`/dashboard/orders/${order.id}/remito`} className="button-secondary">Ver remito</a> : null}
+          {canAssociate ? <Link href={`${tabHref("pallets")}#asociar-pallets`} className="button-primary"><PackagePlus aria-hidden="true" />Asociar pallets</Link> : null}
+        </>}
+      />
       {driverResult === "assigned" && <InlineAlert variant="success">Chofer asignado correctamente.</InlineAlert>}
       {driverResult === "error" && <InlineAlert variant="danger">No se pudo asignar el chofer. Verificá que esté activo y pertenezca a tu empresa.</InlineAlert>}
+      {/* TRZ-100: el armado contra el pedido del ERP, a la vista sin importar la pestaña. */}
+      {linesComparison?.hasLines ? (mismatchedLines.length > 0
+        ? <InlineAlert variant="warning" announce={false}>
+            El armado no coincide con lo pedido: {mismatchedLines.map((row) => `${row.productName}, ${differenceWarning(row)}`).join("; ")}. Se puede seguir armando, pero no se puede confirmar el despacho hasta que coincida con lo pedido.
+          </InlineAlert>
+        : <InlineAlert variant="success" announce={false}>El armado coincide con el pedido del ERP.</InlineAlert>) : null}
 
-      <section className="section-stack">
-      <SectionHeader title="Información de la orden" description="Destino, fechas y estado operativo actual." />
-      <div className="surface detail-fields grid grid-cols-1 gap-5 p-4 text-sm sm:grid-cols-2 sm:p-6">
-        <div>
-          <p className="text-stone-500">Distribuidor de destino</p>
-          <p className="font-semibold">{order.distributorName}</p>
-        </div>
-        <div>
-          <p className="text-stone-500">Estado</p>
-          <p className="mt-1 inline-block">
-            <OrderStatusBadge status={order.status} />
-          </p>
-        </div>
-        <div>
-          <p className="text-stone-500">Fecha estimada de despacho</p>
-          <p className="font-semibold">{order.estimatedDispatchDate}</p>
-        </div>
-        <div>
-          <p className="text-stone-500">Origen</p>
-          <p className="mt-1"><ErpOriginCell origin={order.origin} /></p>
-        </div>
-        <div>
-          <p className="text-stone-500">Creada el</p>
-          <p className="font-semibold">
-            {new Date(order.createdAt).toLocaleDateString("es-AR")}
-          </p>
-        </div>
-        {order.notes && (
-          <div className="sm:col-span-2 border-t border-stone-200 pt-2">
-            <p className="text-stone-500">Observaciones</p>
-            <p className="font-medium">{order.notes}</p>
+      <OrderProgress status={order.status} />
+
+      <Panel title="Información de la orden" description="Destino, fechas y estado operativo."
+        aside={printHref ? <Link href={printHref} className="button-secondary button-sm"><Printer aria-hidden="true" />Etiquetas</Link> : undefined}
+        footer={<div className="w-full"><DriverAssignmentForm orderId={order.id} currentDriverId={order.driverId} currentDriverName={order.driverName} /></div>}>
+        <Facts items={[
+          { label: "Distribuidor de destino", value: order.distributorName },
+          { label: "Fecha estimada de despacho", value: formatOrderDate(order.estimatedDispatchDate) },
+          { label: "Origen", value: <OrderOrigin sourceSystem={order.origin?.sourceSystem} externalId={order.origin?.externalId} syncedAt={order.origin?.syncedAt} /> },
+          { label: "Creada el", value: new Date(order.createdAt).toLocaleDateString("es-AR") },
+          { label: "Chofer asignado", value: order.driverName ?? <span className="ink-3">Sin asignar</span> },
+          { label: "Pallets validados", value: palletValidations.length ? `${validatedCount} de ${palletValidations.length}` : "—" },
+        ]} />
+        {order.notes ? (
+          <div className="mt-4 border-t border-[var(--line)] pt-3.5">
+            <p className="label mb-1.5">Observaciones</p>
+            <p className="text-[13px] text-[var(--ink-2)]">{order.notes}</p>
           </div>
-        )}
-        <div className="sm:col-span-2 border-t border-stone-200 pt-4">
-          <DriverAssignmentForm orderId={order.id} currentDriverId={order.driverId} currentDriverName={order.driverName} />
-        </div>
-      </div>
-      </section>
+        ) : null}
+      </Panel>
 
-      {isWarehouseOperator && (
-        <div className="surface p-6">
-          <PalletValidationPanel
-            orderId={order.id}
-            layouts={warehouseLayouts}
-            pallets={palletValidations}
-            dispatchDiscrepancies={dispatchDiscrepancies}
-            initialScanHistory={dispatchScanHistory}
-          />
-        </div>
-      )}
+      <TabNav label="Secciones de la orden" items={tabs.map((value) => ({
+        href: tabHref(value),
+        active: value === tab,
+        label: value === "pedido" ? "Pedido" : value === "pallets" ? "Pallets" : "Notificaciones",
+        count: value === "pedido" ? linesComparison?.rows.length : value === "pallets" ? associatedPallets.length : orderNotifications.length,
+      }))} />
 
-      {canConfirm && (
-        <div className="flex justify-end">
-          <ConfirmDispatchButton
-            orderId={order.id}
-            missingPalletsCount={missingPalletsCount}
-            quantityMismatch={quantityMismatch}
-          />
-        </div>
-      )}
+      {tab === "pedido" && linesComparison ? <OrderLinesPanel {...linesComparison} palletCount={associatedPallets.length} /> : null}
 
-      <OrderNotificationsPanel notifications={orderNotifications} />
+      {tab === "notificaciones" ? <OrderNotificationsColumns notifications={orderNotifications} /> : null}
 
-      {linesComparison ? <OrderLinesSummary {...linesComparison} /> : null}
-
+      {tab === "pallets" ? <>
       <section className="section-stack">
-        <SectionHeader title="Pallets asociados" description="Mercadería vinculada actualmente a esta orden." />
+        <SectionHeader title="Pallets asociados" description="Mercadería vinculada actualmente a esta orden."
+          action={printHref ? <Link href={printHref} className="button-secondary button-sm"><Printer aria-hidden="true" />Imprimir etiquetas</Link> : undefined} />
 
         {associatedPallets.length === 0 ? (
           <div className="surface"><EmptyState title="Orden sin pallets asociados" description="Los pallets incorporados a esta orden aparecerán acá con su estado." /></div>
@@ -228,12 +228,12 @@ export default async function DispatchOrderDetailPage({
               <tbody role="rowgroup">
                 {associatedPallets.map((pallet) => (
                   <tr role="row" key={pallet.id}>
-                    <td role="cell" data-label="QR" className="mobile-primary break-all font-mono font-semibold">{pallet.qrCode}</td>
+                    <td role="cell" data-label="QR" className="mobile-primary code break-all font-semibold">{pallet.qrCode}</td>
                     <td role="cell" data-label="Producto" className="mobile-wide">
-                      {pallet.productName} ({pallet.productSku})
+                      {pallet.productName} <span className="code ink-3">({pallet.productSku})</span>
                     </td>
-                    <td role="cell" data-label="Lote" className="text-stone-600">{pallet.batchNumber}</td>
-                    <td role="cell" data-label="Ubicación" className={`mobile-priority break-all font-mono text-xs ${pallet.location ? "font-semibold text-slate-700" : "text-stone-400"}`}>
+                    <td role="cell" data-label="Lote">{pallet.batchNumber}</td>
+                    <td role="cell" data-label="Ubicación" className={`mobile-priority code break-all text-xs ${pallet.location ? "" : "ink-3"}`}>
                       {formatPalletLocation(pallet.location)}
                     </td>
                     <td role="cell" data-label="Estado" className="mobile-priority">
@@ -257,25 +257,26 @@ export default async function DispatchOrderDetailPage({
       </section>
 
       {canAssociate ? (
-        <section className="section-stack">
+        <section className="section-stack" id="asociar-pallets">
           <SectionHeader title="Asociar pallets disponibles" description="Seleccioná pallets en depósito para incorporarlos a la orden." />
 
           {availablePallets.length === 0 ? (
             <div className="surface"><EmptyState title="Sin pallets disponibles" description="No hay pallets en depósito disponibles para incorporar a esta orden." /></div>
           ) : (
-            <div className="surface p-6">
+            <div className="surface p-4 sm:p-6">
               <AssociatePalletsForm orderId={order.id}
                 pallets={pickingPolicy ? sortPalletsForPicking(availablePallets, pickingPolicy) : availablePallets}
                 pickingPolicy={pickingPolicy} />
             </div>
           )}
         </section>
-      ) : isLogisticsManager ? (
-        <InlineAlert>
+      ) : (
+        <InlineAlert announce={false}>
           Esta orden ya no admite asociar pallets (estado:{" "}
-          <span className="font-medium text-slate-950">{ORDER_STATUS_LABELS[order.status]}</span>).
+          <span className="font-medium">{ORDER_STATUS_LABELS[order.status]}</span>).
         </InlineAlert>
-      ) : null}
+      )}
+      </> : null}
     </div>
   );
 }

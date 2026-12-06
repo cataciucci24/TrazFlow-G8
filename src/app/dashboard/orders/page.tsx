@@ -4,7 +4,7 @@ import { Plus, Search } from "lucide-react";
 import { formatOrderDate, orderDisplayCode } from "@/lib/orders/display";
 import { AutoRefresh } from "@/components/ui/auto-refresh";
 import { requireUserProfile, hasRole } from "@/lib/auth/session";
-import { formatSyncedAt } from "@/components/erp/erp-origin";
+import { OrderOrigin } from "@/components/orders/order-origin";
 import { ErpSyncPanel } from "@/components/erp/erp-sync-panel";
 import { isErpEnabled } from "@/lib/erp-sync/enabled";
 import { getLatestErpSyncRun } from "@/lib/erp-sync/queries";
@@ -186,12 +186,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                         <OrderStatusBadge status={order.status as OrderStatus} />
                       </td>
                       <td role="cell" data-label="Origen">
-                        {order.source_system === "erp" ? (
-                          <span className="origin-cell">
-                            <span className="origin-main"><b>ERP</b>{order.external_id ? <span className="code" title="Identificador en el ERP">{order.external_id}</span> : null}</span>
-                            {order.synced_at ? <span className="origin-sync">Sincronizado {formatSyncedAt(order.synced_at)}</span> : null}
-                          </span>
-                        ) : <span className="origin-manual">Manual</span>}
+                        <OrderOrigin sourceSystem={order.source_system} externalId={order.external_id} syncedAt={order.synced_at} />
                       </td>
                       <td role="cell" className="mobile-actions text-right">
                         <div className="table-row-actions">

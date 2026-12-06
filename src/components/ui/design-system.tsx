@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { Inbox } from "lucide-react";
 import { PALLET_STATUS_LABELS } from "@/lib/pallets/labels";
 import { ORDER_STATUS_LABELS } from "@/lib/orders/labels";
@@ -13,15 +14,18 @@ type PageHeaderProps = {
   description?: string;
   eyebrow?: string;
   action?: ReactNode;
+  /** Estado de la entidad (una pill), debajo de la descripción. Las acciones se alinean arriba, con el título. */
+  status?: ReactNode;
 };
 
-export function PageHeader({ title, description, eyebrow, action }: PageHeaderProps) {
+export function PageHeader({ title, description, eyebrow, action, status }: PageHeaderProps) {
   return (
-    <header className="page-header">
+    <header className={`page-header ${status ? "page-header-with-status" : ""}`}>
       <div className="min-w-0">
         {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
         <h1 className="page-title">{title}</h1>
         {description ? <p className="page-description">{description}</p> : null}
+        {status ? <div className="page-header-status">{status}</div> : null}
       </div>
       {action ? <div className="page-header-actions">{action}</div> : null}
     </header>
@@ -44,6 +48,70 @@ export function SectionHeader({ title, description, action, id }: SectionHeaderP
       </div>
       {action ? <div className="section-header-actions">{action}</div> : null}
     </div>
+  );
+}
+
+/** Panel del rediseño: cabecera con título, cuerpo y pie opcional sobre fondo hundido. */
+export function Panel({ title, description, aside, footer, children, flush = false, className = "", labelledBy }: {
+  title?: string;
+  description?: ReactNode;
+  aside?: ReactNode;
+  footer?: ReactNode;
+  children?: ReactNode;
+  /** Sin padding en el cuerpo (listas que llegan al borde). */
+  flush?: boolean;
+  className?: string;
+  /** id para el título, si la sección lo usa como nombre accesible. */
+  labelledBy?: string;
+}) {
+  return (
+    <section className={`panel ${className}`} aria-labelledby={title && labelledBy ? labelledBy : undefined}>
+      {title ? (
+        <div className="panel-head">
+          <div className="min-w-0">
+            <h2 id={labelledBy} className="panel-title">{title}</h2>
+            {description ? <p className="meta mt-0.5">{description}</p> : null}
+          </div>
+          {aside ? <div className="panel-aside">{aside}</div> : null}
+        </div>
+      ) : null}
+      {children ? <div className={flush ? "panel-body-flush" : "panel-body"}>{children}</div> : null}
+      {footer ? <div className="panel-foot">{footer}</div> : null}
+    </section>
+  );
+}
+
+/** Pares etiqueta/valor en grilla que se acomoda sola al ancho. */
+export function Facts({ items }: { items: { label: string; value: ReactNode }[] }) {
+  return (
+    <dl className="facts">
+      {items.map((item) => (
+        <div key={item.label}>
+          <dt>{item.label}</dt>
+          <dd>{item.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/**
+ * Pestañas que son links (`?tab=`): la pestaña abierta queda en la URL, se puede compartir y no se pierde cuando la
+ * página se actualiza sola. Es navegación entre secciones, no un tablist con paneles ocultos.
+ */
+export function TabNav({ label, items }: {
+  label: string;
+  items: { href: string; label: string; count?: number; active: boolean }[];
+}) {
+  return (
+    <nav className="tabs" aria-label={label}>
+      {items.map((item) => (
+        <Link key={item.href} href={item.href} scroll={false} className="tab" aria-current={item.active ? "page" : undefined}>
+          {item.label}
+          {typeof item.count === "number" ? <span className="tab-count">{item.count}</span> : null}
+        </Link>
+      ))}
+    </nav>
   );
 }
 

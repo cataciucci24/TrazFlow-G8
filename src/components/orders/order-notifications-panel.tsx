@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 
 import type { OrderNotification } from "@/lib/order-notifications/types";
-import { ORDER_NOTIFICATION_LABELS } from "@/lib/order-notifications/labels";
+import { notificationKind as notificationType, ORDER_NOTIFICATION_LABELS } from "@/lib/order-notifications/labels";
 import { Badge, EmptyState, SectionHeader } from "@/components/ui/design-system";
 
 type OrderNotificationsPanelProps = {
@@ -23,12 +23,6 @@ const TYPE_DETAILS = {
   reception: { label: "Recepción", tone: "info", iconClassName: "stroke-sky-600" },
   other: { label: "Otro evento", tone: "neutral", iconClassName: "stroke-stone-500" },
 } as const;
-
-function notificationType(eventType: string) {
-  if (eventType.startsWith("dispatch_")) return "dispatch";
-  if (eventType.startsWith("reception_")) return "reception";
-  return "other";
-}
 
 const DATE_FORMATTER = new Intl.DateTimeFormat("es-AR", {
   dateStyle: "short",
