@@ -9,7 +9,11 @@ import { canBuildFrom, type ErpStockRow } from "@/lib/erp-stock/types";
 import type { Lot } from "@/lib/types";
 import { warehouseLabel, type Warehouse } from "@/lib/warehouses/types";
 
-export function MixedPalletForm({ lots, warehouses, erpLots }: { lots: Lot[]; warehouses: Warehouse[]; erpLots?: ErpStockRow[] }) {
+export function MixedPalletForm({ lots, warehouses, erpLots, embedded = false }: {
+  lots: Lot[]; warehouses: Warehouse[]; erpLots?: ErpStockRow[];
+  /** Dentro de un diálogo: sin la tarjeta de fondo. */
+  embedded?: boolean;
+}) {
   const router = useRouter();
   const active = warehouses.filter((warehouse) => warehouse.active);
   const [warehouse, setWarehouse] = useState(active.length === 1 ? active[0].code : "");
@@ -18,7 +22,7 @@ export function MixedPalletForm({ lots, warehouses, erpLots }: { lots: Lot[]; wa
   const [state, setState] = useState<{ error: string | null; success: string | null }>({ error: null, success: null });
   const [pending, startTransition] = useTransition();
   const options = erpLots === undefined ? lots : lots.filter((lot) => erpLots.some((stock) => stock.batchId === lot.id && stock.warehouseCode === warehouse && canBuildFrom(stock)));
-  return <form className="surface grid gap-5 p-5" onSubmit={(event) => {
+  return <form className={embedded ? "grid gap-5" : "surface grid gap-5 p-5"} onSubmit={(event) => {
     event.preventDefault();
     if (pending) return;
     startTransition(async () => {

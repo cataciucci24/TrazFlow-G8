@@ -8,15 +8,12 @@ import { getDispatchOrderDetail, getOrderLinesComparison } from "@/lib/orders/qu
 import { isErpEnabled } from "@/lib/erp-sync/enabled";
 import { OrderLinesSummary } from "@/components/orders/order-lines-summary";
 import { mismatchSummary } from "@/lib/orders/lines";
-import { getAvailablePallets, getPalletsForOrder } from "@/lib/pallets/queries";
-import { getBatchPickingPolicy } from "@/lib/erp-stock/queries";
-import { sortPalletsForPicking } from "@/lib/pallets/picking";
+import { getPalletsForOrder } from "@/lib/pallets/queries";
 import { formatPalletLocation } from "@/lib/locations/format";
 import { ORDER_STATUS_LABELS } from "@/lib/orders/labels";
 import { formatOrderDate, orderDisplayCode } from "@/lib/orders/display";
 import { OrderProgress } from "@/components/orders/order-progress";
 import { AutoRefresh } from "@/components/ui/auto-refresh";
-import { AssociatePalletsForm } from "@/components/orders/associate-pallets-form";
 import { ConfirmDispatchButton } from "@/components/orders/confirm-dispatch-button";
 import { DissociatePalletButton } from "@/components/orders/dissociate-pallet-button";
 import { PalletValidationPanel } from "@/components/pallet-validation/pallet-validation-panel";
@@ -30,6 +27,7 @@ import { getOrderScanHistory } from "@/lib/scans/queries";
 import { getOrderNotifications } from "@/lib/order-notifications/queries";
 import { getWarehouseLayouts } from "@/lib/warehouses/queries";
 import { OrderOrigin } from "@/components/orders/order-origin";
+import { DismissibleNotice } from "@/components/ui/dismissible-notice";
 import { OrderLinesPanel } from "@/components/orders/order-lines-panel";
 import { OrderNotificationsColumns } from "@/components/orders/order-notifications-columns";
 import { isDispatched } from "@/lib/dispatch-notes/types";
@@ -79,13 +77,9 @@ export default async function DispatchOrderDetailPage({
   // TRZ-100: pedido vs. armado, solo para órdenes del ERP y con la integración activa.
   const showLines = order.origin?.sourceSystem === "erp" && (await isErpEnabled(profile.companyId));
 
-  // TRZ-65: con ERP, los pallets disponibles se ordenan según la regla de salida del ERP (solo sugerencia).
-  const erpEnabled = await isErpEnabled(profile.companyId);
-  const pickingPolicy = canAssociate && erpEnabled ? await getBatchPickingPolicy(profile.companyId) : null;
 
   const [
     associatedPallets,
-    availablePallets,
     palletValidations,
     dispatchDiscrepancies,
     dispatchScanHistory,
@@ -94,7 +88,6 @@ export default async function DispatchOrderDetailPage({
     warehouseLayouts,
   ] = await Promise.all([
     getPalletsForOrder(id),
-    canAssociate ? getAvailablePallets(profile.companyId) : Promise.resolve([]),
     needsPalletValidations ? getOrderPalletValidations(id) : Promise.resolve([]),
     isWarehouseOperator
       ? getOrderDispatchDiscrepancies(id)
@@ -159,17 +152,17 @@ export default async function DispatchOrderDetailPage({
         action={<>
           <Link href="/dashboard/orders" className="button-secondary"><ArrowLeft aria-hidden="true" />Volver</Link>
           {isDispatched(order.status) ? <a href={`/dashboard/orders/${order.id}/remito`} className="button-secondary">Ver remito</a> : null}
-          {canAssociate ? <Link href={`${tabHref("pallets")}#asociar-pallets`} className="button-primary"><PackagePlus aria-hidden="true" />Asociar pallets</Link> : null}
+          {canAssociate ? <Link href={`/dashboard/orders/${order.id}/asociar`} className="button-primary"><PackagePlus aria-hidden="true" />Asociar pallets</Link> : null}
         </>}
       />
-      {driverResult === "assigned" && <InlineAlert variant="success">Chofer asignado correctamente.</InlineAlert>}
+      {driverResult === "assigned" && <DismissibleNotice variant="success" announce label="Cerrar aviso de chofer asignado">Chofer asignado correctamente.</DismissibleNotice>}
       {driverResult === "error" && <InlineAlert variant="danger">No se pudo asignar el chofer. Verificá que esté activo y pertenezca a tu empresa.</InlineAlert>}
       {/* TRZ-100: el armado contra el pedido del ERP, a la vista sin importar la pestaña. */}
       {linesComparison?.hasLines ? (mismatchedLines.length > 0
-        ? <InlineAlert variant="warning" announce={false}>
+        ? <DismissibleNotice variant="warning" label="Cerrar aviso sobre el pedido del ERP">
             El armado no coincide con lo pedido: {mismatchedLines.map((row) => `${row.productName}, ${differenceWarning(row)}`).join("; ")}. Se puede seguir armando, pero no se puede confirmar el despacho hasta que coincida con lo pedido.
-          </InlineAlert>
-        : <InlineAlert variant="success" announce={false}>El armado coincide con el pedido del ERP.</InlineAlert>) : null}
+          </DismissibleNotice>
+        : <DismissibleNotice variant="success" label="Cerrar aviso sobre el pedido del ERP">El armado coincide con el pedido del ERP.</DismissibleNotice>) : null}
 
       <OrderProgress status={order.status} />
 
@@ -209,7 +202,8 @@ export default async function DispatchOrderDetailPage({
           action={printHref ? <Link href={printHref} className="button-secondary button-sm"><Printer aria-hidden="true" />Imprimir etiquetas</Link> : undefined} />
 
         {associatedPallets.length === 0 ? (
-          <div className="surface"><EmptyState title="Orden sin pallets asociados" description="Los pallets incorporados a esta orden aparecerán acá con su estado." /></div>
+          <div className="surface"><EmptyState title="Orden sin pallets asociados" description="Los pallets incorporados a esta orden aparecerán acá con su estado."
+            action={canAssociate ? <Link href={`/dashboard/orders/${order.id}/asociar`} className="button-primary">Asociar pallets</Link> : undefined} /></div>
         ) : (
           <TableShell label="Pallets asociados a la orden" mobileLayout="rows">
             <table role="table" aria-label="Pallets asociados a la orden" className="data-table min-w-[720px]">
@@ -244,6 +238,7 @@ export default async function DispatchOrderDetailPage({
                         <DissociatePalletButton
                           orderId={order.id}
                           palletId={pallet.id}
+                          qrCode={pallet.qrCode}
                           disabled={validatedAtByPalletId.get(pallet.id) != null}
                         />
                       </td>
@@ -257,24 +252,14 @@ export default async function DispatchOrderDetailPage({
       </section>
 
       {canAssociate ? (
-        <section className="section-stack" id="asociar-pallets">
-          <SectionHeader title="Asociar pallets disponibles" description="Seleccioná pallets en depósito para incorporarlos a la orden." />
-
-          {availablePallets.length === 0 ? (
-            <div className="surface"><EmptyState title="Sin pallets disponibles" description="No hay pallets en depósito disponibles para incorporar a esta orden." /></div>
-          ) : (
-            <div className="surface p-4 sm:p-6">
-              <AssociatePalletsForm orderId={order.id}
-                pallets={pickingPolicy ? sortPalletsForPicking(availablePallets, pickingPolicy) : availablePallets}
-                pickingPolicy={pickingPolicy} />
-            </div>
-          )}
-        </section>
+        <DismissibleNotice label="Cerrar aviso sobre asociar pallets">
+          Para sumar pallets, entrá a <Link href={`/dashboard/orders/${order.id}/asociar`} className="font-semibold underline">Asociar pallets</Link>: ahí ves el pedido, los pallets disponibles y podés armar uno nuevo.
+        </DismissibleNotice>
       ) : (
-        <InlineAlert announce={false}>
+        <DismissibleNotice label="Cerrar aviso sobre asociar pallets">
           Esta orden ya no admite asociar pallets (estado:{" "}
           <span className="font-medium">{ORDER_STATUS_LABELS[order.status]}</span>).
-        </InlineAlert>
+        </DismissibleNotice>
       )}
       </> : null}
     </div>

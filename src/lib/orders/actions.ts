@@ -242,6 +242,7 @@ export async function associatePallets(
   );
 
   revalidatePath(`/dashboard/orders/${orderId}`);
+  revalidatePath(`/dashboard/orders/${orderId}/asociar`);
 
   if (eventsError) {
     // No revertimos la asociación: el evento es auditoría, no la fuente de verdad.
@@ -431,6 +432,7 @@ export async function dissociatePallet(
 
   if (row.outcome === "dissociated") {
     revalidatePath(`/dashboard/orders/${orderId}`);
+    revalidatePath(`/dashboard/orders/${orderId}/asociar`);
     // TRZ-63: si el pallet estaba escaneado, el outbox tiene el aviso para sacarlo del documento de preparación de la orden.
     after(() =>
       processCompanyErpOutbox({
