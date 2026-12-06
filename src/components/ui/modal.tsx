@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { X } from "lucide-react";
 
 type ModalProps = {
   open: boolean;
@@ -58,7 +59,7 @@ export function Modal({
         const bounds = event.currentTarget.getBoundingClientRect();
         if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) onClose();
       }}
-      className="app-modal fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[min(640px,calc(100vw-2rem))] max-w-none overflow-y-auto overscroll-contain rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-0 text-left text-[var(--foreground)] shadow-xl backdrop:bg-stone-950/40"
+      className="app-modal fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[min(640px,calc(100vw-2rem))] max-w-none overflow-y-auto overscroll-contain rounded-[var(--radius-panel)] border border-[var(--line)] bg-[var(--surface)] p-0 text-left text-[var(--ink)] shadow-[var(--shadow-pop)] backdrop:bg-[rgb(23_19_15/0.4)]"
     >
       {open && (
         <div className="p-5 sm:p-6">
@@ -68,12 +69,12 @@ export function Modal({
               {description ? <div id={descriptionId} className="section-description break-words">{description}</div> : null}
             </div>
             <button type="button" autoFocus disabled={busy} onClick={onClose} aria-label="Cerrar diálogo" className="button-ghost button-icon">
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 fill-none stroke-current" strokeWidth="2" strokeLinecap="round"><path d="m6 6 12 12M18 6 6 18" /></svg>
+              <X aria-hidden="true" />
             </button>
           </div>
           {children ? <div className="mt-5">{children}</div> : null}
-          {actions ? <div className="modal-actions mt-5 flex flex-wrap justify-end gap-3 border-t border-[var(--border)] pt-4">{actions}</div> : null}
-          {busy ? <p role="status" className="mt-4 text-sm text-[var(--muted)]">Procesando… Esperá a que termine la operación.</p> : null}
+          {actions ? <div className="modal-actions mt-5 flex flex-wrap justify-end gap-2 border-t border-[var(--line)] pt-3">{actions}</div> : null}
+          {busy ? <p role="status" className="mt-4 text-sm text-[var(--ink-3)]">Procesando… Esperá a que termine la operación.</p> : null}
         </div>
       )}
     </dialog>

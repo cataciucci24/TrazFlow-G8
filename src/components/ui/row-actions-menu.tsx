@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
+import { MoreHorizontal } from "lucide-react";
 
 /**
  * Una opción del menú de una fila. Con `href` es un link; con `onSelect`, una acción (por ejemplo abrir un
@@ -214,12 +215,10 @@ export function RowActionsMenu({ label, actions }: {
         aria-controls={open ? menuId : undefined}
         onClick={() => (open ? close(false) : openMenu(0))}
         onKeyDown={onTriggerKeyDown}
-        className="button-secondary button-sm row-actions-trigger"
+        className="button-ghost row-actions-trigger"
       >
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="currentColor">
-          <circle cx="5" cy="12" r="1.75" /><circle cx="12" cy="12" r="1.75" /><circle cx="19" cy="12" r="1.75" />
-        </svg>
         <span className="md:hidden">Acciones</span>
+        <MoreHorizontal aria-hidden="true" />
       </button>
       {menu && typeof document !== "undefined" ? createPortal(menu, document.body) : null}
     </>

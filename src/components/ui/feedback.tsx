@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { CheckCircle2, X } from "lucide-react";
 import { InlineAlert } from "@/components/ui/design-system";
 
 const FeedbackContext = createContext<((message: string) => void) | null>(null);
@@ -20,12 +21,12 @@ function SuccessNotice({ notice, onDismiss }: { notice: Notice; onDismiss: (id: 
   return (
     <div onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
-      <InlineAlert variant="success" announce={false} className="flex items-start gap-3 shadow-lg">
-        <p className="min-w-0 flex-1">{notice.message}</p>
-        <button type="button" aria-label="Cerrar notificación" onClick={() => onDismiss(notice.id)} className="button-ghost button-icon">
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 fill-none stroke-current" strokeWidth="2"><path d="m6 6 12 12M18 6 6 18" /></svg>
+      <div className="toast toast-success">
+        <p className="toast-message"><CheckCircle2 aria-hidden="true" /><span>{notice.message}</span></p>
+        <button type="button" aria-label="Cerrar notificación" onClick={() => onDismiss(notice.id)} className="button-ghost button-icon toast-close">
+          <X aria-hidden="true" />
         </button>
-      </InlineAlert>
+      </div>
     </div>
   );
 }
@@ -45,7 +46,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     <FeedbackContext.Provider value={notify}>
       {children}
       <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">{announcement ? <span key={announcement.id}>{announcement.message}</span> : null}</div>
-      <section aria-label="Notificaciones de acciones" className="action-notices pointer-events-none fixed right-4 bottom-4 left-4 z-40 grid gap-2 sm:left-auto sm:w-96">
+      <section aria-label="Notificaciones de acciones" className="action-notices pointer-events-none fixed right-4 bottom-4 left-4 z-40 grid justify-items-stretch gap-2 sm:left-auto sm:w-[22rem]">
         {notices.map((notice) => <div key={notice.id} className="pointer-events-auto"><SuccessNotice notice={notice} onDismiss={dismiss} /></div>)}
       </section>
     </FeedbackContext.Provider>

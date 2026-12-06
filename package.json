@@ -2,7 +2,9 @@
   "name": "trazflow-app",
   "version": "0.1.0",
   "private": true,
-  "engines": { "node": ">=22.12.0" },
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -31,6 +33,7 @@
     "@zxing/browser": "^0.2.1",
     "@zxing/library": "^0.23.0",
     "exceljs": "^4.4.0",
+    "lucide-react": "^1.88.0",
     "next": "16.4.6",
     "react": "19.2.8",
     "react-dom": "19.2.8",

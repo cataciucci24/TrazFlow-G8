@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Inbox } from "lucide-react";
 import { PALLET_STATUS_LABELS } from "@/lib/pallets/labels";
 import { ORDER_STATUS_LABELS } from "@/lib/orders/labels";
 import type { OrderStatus, PalletStatus } from "@/lib/types";
@@ -60,8 +61,8 @@ export function OperationCard({ code, title, status, children }: {
   return <>
     <div className="operation-card-heading">
       <div className="min-w-0">
-        <p className="font-mono font-bold">{code}</p>
-        <p className="mt-1 break-words text-sm text-stone-600">{title}</p>
+        <p className="code text-sm font-semibold">{code}</p>
+        <p className="mt-1 break-words text-sm text-[var(--ink-2)]">{title}</p>
       </div>
       {status}
     </div>
@@ -76,7 +77,7 @@ export function OperationProgress({ completed, total, label }: { completed: numb
       aria-valuetext={`${completed} de ${total} ${label}`} className="operation-progress-track">
       <div className="operation-progress-fill" style={{ width: `${total ? Math.min(100, (completed / total) * 100) : 0}%` }} />
     </div>
-    <p className="mt-2 text-sm text-stone-500">{completed} de {total} {label}</p>
+    <p className="mt-2 text-sm text-[var(--ink-3)]">{completed} de {total} {label}</p>
   </div>;
 }
 
@@ -206,6 +207,7 @@ export function CompactSummaryCard({
 export function EmptyState({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
   return (
     <div className="empty-state">
+      <Inbox aria-hidden="true" />
       <h3>{title}</h3>
       <p>{description}</p>
       {action ? <div className="mt-4 flex flex-wrap justify-center gap-3">{action}</div> : null}
@@ -229,8 +231,8 @@ export function LoadingState({ label = "Cargando…", skeleton = false }: { labe
       <span>{label}</span>
       {skeleton ? (
         <div aria-hidden="true" className="space-y-6 animate-pulse motion-reduce:animate-none">
-          <div className="space-y-3"><div className="h-8 w-2/3 max-w-sm rounded-lg bg-stone-200" /><div className="h-4 w-5/6 max-w-lg rounded-lg bg-stone-200" /></div>
-          <div className="surface space-y-4 p-5">{[0, 1, 2].map((row) => <div key={row} className="space-y-2"><div className="h-5 w-1/2 rounded bg-stone-200" /><div className="h-4 w-full rounded bg-stone-100" /></div>)}</div>
+          <div className="space-y-3"><div className="h-8 w-2/3 max-w-sm rounded-lg bg-[var(--sunken-strong)]" /><div className="h-4 w-5/6 max-w-lg rounded-lg bg-[var(--sunken-strong)]" /></div>
+          <div className="surface space-y-4 p-5">{[0, 1, 2].map((row) => <div key={row} className="space-y-2"><div className="h-5 w-1/2 rounded bg-[var(--sunken-strong)]" /><div className="h-4 w-full rounded bg-[var(--sunken)]" /></div>)}</div>
         </div>
       ) : <span aria-hidden="true" className="size-4 shrink-0 animate-spin rounded-full border-2 border-[var(--brand-border)] border-t-[var(--brand)] motion-reduce:animate-none" />}
     </div>
