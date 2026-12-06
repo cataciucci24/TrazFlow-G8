@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { RefreshCw } from "lucide-react";
 import { redirect } from "next/navigation";
 import { EmptyState, PageHeader, TableShell } from "@/components/ui/design-system";
 import { ApproveAccessRequest } from "@/components/approve-access-request";
@@ -56,14 +57,14 @@ export default async function OperatorsPage({ searchParams }: {
   return (
     <div className="app-page">
       <PageHeader title="Operadores" description="Solicitudes de acceso y operadores de tu empresa."
-        action={<a href={`/dashboard/operators?tab=${tab}`} className="button-secondary">Actualizar</a>} />
+        action={<a href={`/dashboard/operators?tab=${tab}`} className="button-secondary"><RefreshCw aria-hidden="true" />Actualizar</a>} />
 
-      <nav className="flex gap-2 border-b border-stone-200" aria-label="Secciones de operadores">
+      <nav className="tabs" aria-label="Secciones de operadores">
         {tabs.map((item) => (
           <Link key={item.id} href={`/dashboard/operators?tab=${item.id}`} aria-current={tab === item.id ? "page" : undefined}
-            className={`-mb-px flex min-h-11 items-center gap-2 border-b-2 px-3 text-sm font-semibold ${tab === item.id ? "border-[var(--brand)] text-[var(--brand-hover)]" : "border-transparent text-stone-500 hover:text-stone-800"}`}>
+            className="tab">
             {item.label}
-            {item.count > 0 && <span className="rounded-full bg-[var(--brand-soft)] px-2 py-0.5 text-xs text-[var(--brand-hover)]">{item.count}</span>}
+            {item.count > 0 && <span className="tab-count">{item.count}</span>}
           </Link>
         ))}
       </nav>
@@ -79,7 +80,7 @@ export default async function OperatorsPage({ searchParams }: {
           <TableShell label="Solicitudes de acceso pendientes">
             <table className="data-table min-w-[720px]">
               <thead><tr><th scope="col">Email</th><th scope="col">Rol solicitado</th><th scope="col">Fecha de solicitud</th><th scope="col">Acciones</th></tr></thead>
-              <tbody className="divide-y divide-stone-200">{requests.map((request) => (
+              <tbody className="divide-y divide-[var(--line)]">{requests.map((request) => (
                 <tr key={request.requestId}>
                   <td className="break-all">{request.email ?? "Email no disponible"}</td>
                   <td>{requestedRoles[request.requestedRole]}</td>
@@ -101,14 +102,14 @@ export default async function OperatorsPage({ searchParams }: {
         <TableShell label="Operadores de la empresa">
           <table className="data-table min-w-[960px]">
             <thead><tr><th scope="col">Operador</th><th scope="col">Rol</th><th scope="col">Entregas en tránsito</th><th scope="col">Acceso</th><th scope="col" className="text-center">Estado</th></tr></thead>
-            <tbody className="divide-y divide-stone-200">{operators.map((operator) => (
+            <tbody className="divide-y divide-[var(--line)]">{operators.map((operator) => (
               <tr key={operator.userId}>
                 <td>
-                  <p className="font-semibold">{operator.name}</p>
-                  <p className="break-all text-sm text-stone-500">{operator.email}</p>
+                  <p className="body-strong">{operator.name}</p>
+                  <p className="table-secondary break-all">{operator.email}</p>
                 </td>
                 <td>{requestedRoles[operator.role]}</td>
-                <td>{operator.role === "driver_operator" ? operator.inTransitOrders : <span className="text-stone-400">—</span>}</td>
+                <td>{operator.role === "driver_operator" ? operator.inTransitOrders : <span className="text-[var(--ink-3)]">—</span>}</td>
                 <td>
                   <OperatorAccessAction operator={operator} />
                 </td>
@@ -129,7 +130,7 @@ function AccessStatusIcon({ revoked }: { revoked: boolean }) {
   const label = revoked ? "Acceso revocado" : "Acceso activo";
   return (
     <span role="img" aria-label={label} title={label}
-      className={`inline-flex size-5 shrink-0 items-center justify-center rounded-full text-white ${revoked ? "bg-red-600" : "bg-emerald-600"}`}>
+      className={`inline-flex size-5 shrink-0 items-center justify-center rounded-full text-white ${revoked ? "bg-[var(--critical)]" : "bg-[var(--success)]"}`}>
       <svg viewBox="0 0 20 20" aria-hidden="true" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
         {revoked ? <path d="m6 6 8 8M14 6l-8 8" /> : <path d="m5 10.5 3.25 3.25L15 7" />}
       </svg>

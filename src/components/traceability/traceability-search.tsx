@@ -15,7 +15,7 @@ export function TraceabilitySearch({ defaultQr, palletCodes }: TraceabilitySearc
       <div className="flex-1 space-y-2">
         <label
           htmlFor="traceability-qr"
-          className="block text-sm font-semibold tracking-wide text-stone-600"
+          className="block text-sm font-semibold tracking-wide text-[var(--ink-2)]"
         >
           Código QR del pallet
         </label>

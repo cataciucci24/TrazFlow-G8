@@ -6,7 +6,6 @@ import { notFound, redirect } from "next/navigation";
 import { hasRole, requireUserProfile } from "@/lib/auth/session";
 import { getDispatchOrderDetail, getOrderLinesComparison } from "@/lib/orders/queries";
 import { isErpEnabled } from "@/lib/erp-sync/enabled";
-import { OrderLinesSummary } from "@/components/orders/order-lines-summary";
 import { mismatchSummary } from "@/lib/orders/lines";
 import { getPalletsForOrder } from "@/lib/pallets/queries";
 import { formatPalletLocation } from "@/lib/locations/format";
@@ -18,7 +17,6 @@ import { ConfirmDispatchButton } from "@/components/orders/confirm-dispatch-butt
 import { DissociatePalletButton } from "@/components/orders/dissociate-pallet-button";
 import { PalletValidationPanel } from "@/components/pallet-validation/pallet-validation-panel";
 import { DriverAssignmentForm } from "@/components/orders/driver-assignment-form";
-import { OrderNotificationsPanel } from "@/components/orders/order-notifications-panel";
 import {
   getOrderDispatchDiscrepancies,
   getOrderPalletValidations,
@@ -115,7 +113,10 @@ export default async function DispatchOrderDetailPage({
   if (isWarehouseOperator) {
     return (
       <div className="app-page">
-        <PageHeader title="Confirmar despacho" description={`Orden ${orderCode} · Destino: ${order.distributorName}. Validá los pallets antes de confirmar la salida.`} action={<Link href="/dashboard" className="button-secondary">Volver</Link>} />
+        <PageHeader title="Confirmar despacho"
+          description={`${orderCode} · ${order.distributorName} · despacho ${formatOrderDate(order.estimatedDispatchDate)}. Validá los pallets antes de confirmar la salida.`}
+          status={<OrderStatusBadge status={order.status} />}
+          action={<Link href="/dashboard" className="button-secondary"><ArrowLeft aria-hidden="true" />Volver</Link>} />
         <OrderProgress status={order.status} />
         <PalletValidationPanel
           orderId={order.id}
@@ -125,9 +126,12 @@ export default async function DispatchOrderDetailPage({
           dispatchDiscrepancies={dispatchDiscrepancies}
           initialScanHistory={dispatchScanHistory}
         />
-        {linesComparison ? <OrderLinesSummary {...linesComparison} /> : null}
-        {canConfirm && <ConfirmDispatchButton orderId={order.id} missingPalletsCount={missingPalletsCount} quantityMismatch={quantityMismatch} />}
-        <OrderNotificationsPanel notifications={orderNotifications} />
+        {linesComparison ? <OrderLinesPanel {...linesComparison} palletCount={palletValidations.length} /> : null}
+        {canConfirm && <ConfirmDispatchButton orderId={order.id} orderCode={orderCode} missingPalletsCount={missingPalletsCount} quantityMismatch={quantityMismatch} />}
+        <section className="section-stack" aria-labelledby="warehouse-notifications-title">
+          <h2 id="warehouse-notifications-title" className="section-title">Notificaciones</h2>
+          <OrderNotificationsColumns notifications={orderNotifications} />
+        </section>
       </div>
     );
   }

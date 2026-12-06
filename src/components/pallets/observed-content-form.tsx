@@ -13,7 +13,7 @@ export function ObservedContentForm({ expected, pending, onConfirm, label = "Com
   const [items, setItems] = useState(expected.map((item, key) => ({ ...item, key })));
   const [nextKey, setNextKey] = useState(items.length);
   return <form className="mt-4 grid gap-4" onSubmit={(event) => { event.preventDefault(); if (!pending) onConfirm(items.map(({ productSku, batchNumber, quantity }) => ({ productSku, batchNumber, quantity }))); }}>
-    <p className="text-sm text-stone-600">Compará cada producto, lote y cantidad con el contenido físico. Corregí los datos detectados si hay diferencias; quitá faltantes y agregá sobrantes.</p>
+    <p className="text-sm text-[var(--ink-2)]">Compará cada producto, lote y cantidad con el contenido físico. Corregí los datos detectados si hay diferencias; quitá faltantes y agregá sobrantes.</p>
     {items.map((item, index) => <fieldset key={item.key} disabled={pending} className="grid gap-2 border-b pb-3 sm:grid-cols-3">
       <legend className="mb-2 font-semibold">Ítem detectado {index + 1}</legend>
       <label className="form-label">SKU<input className="form-control mt-1" required value={item.productSku} onChange={(event) => setItems(items.map((row) => row.key === item.key ? { ...row, productSku: event.target.value } : row))} /></label>

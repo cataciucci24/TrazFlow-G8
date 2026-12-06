@@ -81,7 +81,7 @@ export function StockReportForm({
       <fieldset className="space-y-3" disabled={isPending || !product}>
         <legend className="form-label">Stock por lote</legend>
         {!product ? (
-          <p className="text-sm text-stone-500">Elegí un producto para cargar sus lotes.</p>
+          <p className="text-sm text-[var(--ink-3)]">Elegí un producto para cargar sus lotes.</p>
         ) : product.batches.length === 0 ? (
           <InlineAlert variant="warning" announce={false}>Este producto no tiene lotes registrados. Pedile al responsable logístico que los registre para poder informar stock.</InlineAlert>
         ) : (
@@ -89,7 +89,7 @@ export function StockReportForm({
             {rows.map((row, index) => (
               <div key={row.key} className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] sm:items-end">
                 <label className="space-y-1.5">
-                  <span className="text-xs font-semibold text-stone-600">Lote {index + 1}</span>
+                  <span className="text-xs font-semibold text-[var(--ink-2)]">Lote {index + 1}</span>
                   <select value={row.batchId} required onChange={(event) => updateRow(row.key, { batchId: event.target.value })} className="form-control">
                     <option value="">Seleccionar lote</option>
                     {product.batches.map((batch) => {
@@ -103,7 +103,7 @@ export function StockReportForm({
                   </select>
                 </label>
                 <label className="space-y-1.5">
-                  <span className="text-xs font-semibold text-stone-600">{unit ? `Cantidad (${unit})` : "Cantidad"}</span>
+                  <span className="text-xs font-semibold text-[var(--ink-2)]">{unit ? `Cantidad (${unit})` : "Cantidad"}</span>
                   <input value={row.quantity} onChange={(event) => updateRow(row.key, { quantity: event.target.value })} type="number" min={quantityStep(unit)} step={quantityStep(unit)} required placeholder="Ej. 40" className="form-control" />
                 </label>
                 <button type="button" onClick={() => setRows((current) => current.filter((other) => other.key !== row.key))} className="button-secondary button-sm whitespace-nowrap" aria-label={`Quitar lote ${index + 1}`}>
@@ -111,14 +111,14 @@ export function StockReportForm({
                 </button>
               </div>
             ))}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-3">
               <button type="button" onClick={() => setRows((current) => [...current, emptyRow()])} disabled={rows.length >= product.batches.length} className="button-secondary button-sm">
                 + Agregar lote
               </button>
-              <p className="text-sm text-stone-600" role="status">
+              <p className="text-sm text-[var(--ink-2)]" role="status">
                 {rows.length === 0
                   ? "Sin lotes: el stock del producto queda en 0."
-                  : <>Stock total: <span className="font-semibold text-stone-900">{NUMBER_FORMATTER.format(total)} {unit}</span></>}
+                  : <>Stock total: <span className="font-semibold text-[var(--ink)]">{NUMBER_FORMATTER.format(total)} {unit}</span></>}
               </p>
             </div>
           </>
@@ -136,5 +136,5 @@ export function StockReportForm({
 }
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
-  return <label className="space-y-1.5"><span className="form-label">{label}</span>{children}{hint && <span className="block text-xs text-stone-500">{hint}</span>}</label>;
+  return <label className="space-y-1.5"><span className="form-label">{label}</span>{children}{hint && <span className="block text-xs text-[var(--ink-3)]">{hint}</span>}</label>;
 }

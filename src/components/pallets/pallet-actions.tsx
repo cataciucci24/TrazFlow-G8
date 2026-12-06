@@ -137,14 +137,14 @@ export function PalletRowActions({
             {state.error && <InlineAlert variant="danger">{state.error}</InlineAlert>}
             {state.success && <InlineAlert variant="success">{state.success}</InlineAlert>}
             {quantityOnly
-              ? <p className="text-sm text-stone-600">{pallet.productName} ({pallet.productSku}) · Lote <span className="font-mono">{pallet.batchNumber}</span></p>
+              ? <p className="text-sm text-[var(--ink-2)]">{pallet.productName} ({pallet.productSku}) · Lote <span className="font-mono">{pallet.batchNumber}</span></p>
               : <>
                   <ProductField existingProducts={existingProducts} defaultSku={product.sku} defaultName={pallet.productName} onChange={setProduct} />
                   <LotField productSku={product.sku} existingBatches={existingBatches} defaultValue={pallet.batchNumber} />
                 </>}
-            <p className="break-all text-xs text-stone-500">Código QR (no editable): <span className="font-mono">{pallet.qrCode}</span></p>
+            <p className="break-all text-xs text-[var(--ink-3)]">Código QR (no editable): <span className="font-mono">{pallet.qrCode}</span></p>
             <PalletField label={product.unitOfMeasure ? `Cantidad (${product.unitOfMeasure})` : "Cantidad"} name="quantity" type="number" step={quantityStep(product.unitOfMeasure)} defaultValue={pallet.quantity === null ? "" : String(pallet.quantity)} />
-            <p className="text-sm text-stone-500">Ubicación: {pallet.currentLocation ?? "Sin asignar"}. Los cambios se registran desde Ubicaciones.</p>
+            <p className="text-sm text-[var(--ink-3)]">Ubicación: {pallet.currentLocation ?? "Sin asignar"}. Los cambios se registran desde Ubicaciones.</p>
             <div className="flex flex-wrap justify-end gap-3">
               <button type="button" onClick={closeForm} className="button-secondary">Cancelar</button>
               <button disabled={isPending} aria-busy={isPending} className="button-primary">{isPending ? "Guardando..." : "Guardar cambios"}</button>

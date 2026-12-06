@@ -24,12 +24,12 @@ export function ErpWarehouseRedistribution({ suggestions, syncedAt }: { suggesti
             {suggestions.map((item) => <tr role="row" key={`${item.productSku}:${item.fromWarehouse}:${item.toWarehouse}`}>
               <td role="cell" data-label="Producto" className="mobile-primary">
                 <span className="font-semibold">{item.productName}</span>
-                <span className="block font-mono text-xs text-stone-500">{item.productSku}</span>
+                <span className="block font-mono text-xs text-[var(--ink-3)]">{item.productSku}</span>
               </td>
               <td role="cell" data-label="Desde"><span className="font-mono">{item.fromWarehouse}</span>
-                <span className="block text-xs text-stone-500">tiene {formatStockQuantity(item.fromQuantity, item.unitOfMeasure)}</span></td>
+                <span className="block text-xs text-[var(--ink-3)]">tiene {formatStockQuantity(item.fromQuantity, item.unitOfMeasure)}</span></td>
               <td role="cell" data-label="Hacia"><span className="font-mono">{item.toWarehouse}</span>
-                <span className="block text-xs text-stone-500">tiene {formatStockQuantity(item.toQuantity, item.unitOfMeasure)}</span></td>
+                <span className="block text-xs text-[var(--ink-3)]">tiene {formatStockQuantity(item.toQuantity, item.unitOfMeasure)}</span></td>
               <td role="cell" data-label="Mover" className="mobile-priority text-right font-semibold">{formatStockQuantity(item.suggestedQuantity, item.unitOfMeasure)}</td>
             </tr>)}
           </tbody>

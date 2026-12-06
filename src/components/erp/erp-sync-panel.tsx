@@ -112,8 +112,8 @@ export function ErpSyncPanel({
     <section className="surface space-y-4 p-4 sm:p-5" aria-labelledby="erp-sync-title">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="erp-sync-title" className="text-base font-semibold text-slate-950">Integración ERP</h2>
-          <p className="text-sm text-stone-500">
+          <h2 id="erp-sync-title" className="text-base font-semibold text-[var(--ink)]">Integración ERP</h2>
+          <p className="text-sm text-[var(--ink-3)]">
             Depósitos, productos, lotes, saldos de stock y órdenes se importan del ERP. Lo que ya avanzó en TrazFlow no se pisa.
           </p>
         </div>
@@ -124,7 +124,7 @@ export function ErpSyncPanel({
 
       {message}
 
-      {run ? <LastRun run={run} /> : <p className="text-sm text-stone-500">Todavía no se sincronizó con el ERP.</p>}
+      {run ? <LastRun run={run} /> : <p className="text-sm text-[var(--ink-3)]">Todavía no se sincronizó con el ERP.</p>}
 
       {warehouses ? <WarehouseList warehouses={warehouses} /> : null}
     </section>
@@ -134,19 +134,19 @@ export function ErpSyncPanel({
 function LastRun({ run }: { run: ErpSyncRunSummary }) {
   return (
     <div className="space-y-3 text-sm">
-      <p className="flex flex-wrap items-center gap-2 text-stone-600">
+      <p className="flex flex-wrap items-center gap-2 text-[var(--ink-2)]">
         <span>Última sincronización: {formatSyncedAt(run.finishedAt ?? run.startedAt)}</span>
         <Badge tone={STATUS_TONES[run.status]}>{ERP_SYNC_STATUS_LABELS[run.status]}</Badge>
-        <span className="text-xs text-stone-500">Proveedor: {run.provider}</span>
+        <span className="text-xs text-[var(--ink-3)]">Proveedor: {run.provider}</span>
       </p>
-      {run.status !== "success" ? <p className="text-stone-600">{describeErpSyncRun(run)}</p> : null}
+      {run.status !== "success" ? <p className="text-[var(--ink-2)]">{describeErpSyncRun(run)}</p> : null}
       <dl className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
         {ENTITIES.map((entity) => {
           const counters = run.counters[entity];
           return (
-            <div key={entity} className="rounded-lg border border-stone-200 p-3">
-              <dt className="font-medium text-slate-950">{ERP_SYNC_ENTITY_LABELS[entity]}</dt>
-              <dd className="mt-1 text-xs text-stone-600">
+            <div key={entity} className="rounded-lg border border-[var(--line)] p-3">
+              <dt className="font-medium text-[var(--ink)]">{ERP_SYNC_ENTITY_LABELS[entity]}</dt>
+              <dd className="mt-1 text-xs text-[var(--ink-2)]">
                 {counters
                   ? [
                       `${counters.created ?? 0} nuevos`,
@@ -167,7 +167,7 @@ function LastRun({ run }: { run: ErpSyncRunSummary }) {
         })}
       </dl>
       {run.counters.dispatch_documents?.received ? (
-        <p className="text-xs text-stone-600">
+        <p className="text-xs text-[var(--ink-2)]">
           {ERP_SYNC_ENTITY_LABELS.dispatch_documents}: {[
             `${run.counters.dispatch_documents.received} consultados`,
             run.counters.dispatch_documents.confirmed ? `${run.counters.dispatch_documents.confirmed} confirmados` : null,
@@ -179,9 +179,9 @@ function LastRun({ run }: { run: ErpSyncRunSummary }) {
         </p>
       ) : null}
       {run.notices.length > 0 ? (
-        <details className="rounded-lg border border-stone-200 bg-stone-50 p-3">
-          <summary className="cursor-pointer font-medium text-slate-950">{run.notices.length} aviso(s)</summary>
-          <ul className="mt-2 space-y-1 text-xs text-stone-700">
+        <details className="rounded-lg border border-[var(--line)] bg-[var(--sunken)] p-3">
+          <summary className="cursor-pointer font-medium text-[var(--ink)]">{run.notices.length} aviso(s)</summary>
+          <ul className="mt-2 space-y-1 text-xs text-[var(--ink-2)]">
             {run.notices.slice(0, VISIBLE_ERRORS).map((notice, index) => (
               <li key={`${notice.entity}-${notice.external_id}-${index}`} className="break-words">
                 <span className="font-medium">{ERP_SYNC_ENTITY_LABELS[notice.entity] ?? notice.entity}</span>
@@ -193,11 +193,11 @@ function LastRun({ run }: { run: ErpSyncRunSummary }) {
         </details>
       ) : null}
       {run.errors.length > 0 ? (
-        <details className="rounded-lg border border-amber-200 bg-amber-50 p-3">
-          <summary className="cursor-pointer font-medium text-amber-900">
+        <details className="rounded-lg border border-[var(--caution-line)] bg-[var(--caution-soft)] p-3">
+          <summary className="cursor-pointer font-medium text-[var(--caution)]">
             {run.errors.length} registro(s) con error
           </summary>
-          <ul className="mt-2 space-y-1 text-xs text-amber-950">
+          <ul className="mt-2 space-y-1 text-xs text-[var(--caution)]">
             {run.errors.slice(0, VISIBLE_ERRORS).map((error, index) => (
               <li key={`${error.entity}-${error.external_id}-${index}`} className="break-words">
                 <span className="font-medium">{ERP_SYNC_ENTITY_LABELS[error.entity] ?? error.entity}</span>
@@ -215,9 +215,9 @@ function LastRun({ run }: { run: ErpSyncRunSummary }) {
 /** Depósitos de la empresa. Los del ERP llegan con la sincronización; no se vinculan a mano (TRZ-101). */
 function WarehouseList({ warehouses }: { warehouses: Warehouse[] }) {
   return (
-    <div className="space-y-2 border-t border-stone-200 pt-4 text-sm">
-      <h3 className="font-medium text-slate-950">Depósitos</h3>
-      <p className="text-stone-500">
+    <div className="space-y-2 border-t border-[var(--line)] pt-4 text-sm">
+      <h3 className="font-medium text-[var(--ink)]">Depósitos</h3>
+      <p className="text-[var(--ink-3)]">
         Los depósitos del ERP se importan solos al sincronizar, cada uno con su código en TrazFlow, y su stock entra en ese depósito. Si el ERP deja de informar uno, queda inactivo.
       </p>
       {warehouses.length > 0 ? (
@@ -232,7 +232,7 @@ function WarehouseList({ warehouses }: { warehouses: Warehouse[] }) {
             </li>
           ))}
         </ul>
-      ) : <p className="text-stone-500">Todavía no hay depósitos: se importan en la próxima sincronización.</p>}
+      ) : <p className="text-[var(--ink-3)]">Todavía no hay depósitos: se importan en la próxima sincronización.</p>}
     </div>
   );
 }

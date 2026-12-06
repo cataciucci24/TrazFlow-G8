@@ -64,11 +64,11 @@ export function LocationStockCard({ location, pallets }: { location: string | nu
   return (
     <article className="surface flex flex-col gap-4 p-5" aria-label={`Ubicación: ${label}`}>
       <div className="min-w-0 flex-1 space-y-1">
-        <h3 className="break-words text-base font-bold text-stone-900">{label}</h3>
-        <p className="text-sm text-stone-600">
+        <h3 className="break-words text-base font-bold text-[var(--ink)]">{label}</h3>
+        <p className="text-sm text-[var(--ink-2)]">
           {[palletCount(pallets.length), ...totals.map(({ unit, total }) => `${formatQuantity.format(total)} ${unit}`)].join(" · ")}
         </p>
-        {undefinedCount > 0 && <p className="text-sm text-amber-800">{palletCount(undefinedCount)} sin cantidad</p>}
+        {undefinedCount > 0 && <p className="text-sm text-[var(--caution)]">{palletCount(undefinedCount)} sin cantidad</p>}
       </div>
       <Link href={locationHref(location)} className="button-secondary button-sm self-start">Ver stock</Link>
     </article>
@@ -86,7 +86,7 @@ export function LocationStockTable({ location, pallets, actions, filtered = fals
   const { totals, undefinedCount } = summarizeStock(pallets);
   return (
     <div className="surface overflow-hidden">
-      <div className="space-y-2 border-b border-stone-200 px-5 py-4 text-sm">
+      <div className="space-y-2 border-b border-[var(--line)] px-5 py-4 text-sm">
         <p className="font-semibold">Total de mercadería{filtered ? " (según filtros)" : ""}</p>
         {totals.length > 0 ? (
           <ul className="flex flex-wrap gap-x-6 gap-y-2">
@@ -94,8 +94,8 @@ export function LocationStockTable({ location, pallets, actions, filtered = fals
               <li key={unit}>{formatQuantity.format(total)} {unit}</li>
             ))}
           </ul>
-        ) : <p className="text-stone-500">Stock aún no cuantificado</p>}
-        {undefinedCount > 0 && <p className="text-amber-800">{palletCount(undefinedCount)} sin cantidad</p>}
+        ) : <p className="text-[var(--ink-3)]">Stock aún no cuantificado</p>}
+        {undefinedCount > 0 && <p className="text-[var(--caution)]">{palletCount(undefinedCount)} sin cantidad</p>}
       </div>
       <TableShell label={`Detalle de stock: ${label}`} className="table-embedded">
         <table className="data-table min-w-[640px]">
@@ -107,18 +107,18 @@ export function LocationStockTable({ location, pallets, actions, filtered = fals
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-stone-200">
+          <tbody className="divide-y divide-[var(--line)]">
             {pallets.map((pallet) => (
               <tr key={pallet.id}>
                 <td className="max-w-64 break-words font-mono font-bold">{pallet.qrCode}</td>
                 <td className="max-w-64 break-words font-medium">{pallet.contents && pallet.contents.length > 1 ? <PalletContentList items={pallet.contents} /> : pallet.productName}<span className="table-secondary block md:hidden">SKU {pallet.productSku} · Lote {pallet.batchNumber}</span></td>
-                <td className="table-secondary-column max-w-48 break-words font-mono text-slate-600">{pallet.productSku}</td>
-                <td className="table-secondary-column max-w-48 break-words font-mono text-slate-600">{pallet.batchNumber}</td>
+                <td className="table-secondary-column max-w-48 break-words font-mono text-[var(--ink-2)]">{pallet.productSku}</td>
+                <td className="table-secondary-column max-w-48 break-words font-mono text-[var(--ink-2)]">{pallet.batchNumber}</td>
                 <td className="text-right tabular-nums">{(pallet.contents?.length ?? 0) > 1 ? "Ver cantidades por ítem" : pallet.quantity === null ? "Sin definir" : `${formatQuantity.format(pallet.quantity)} ${pallet.unitOfMeasure}`}</td>
                 <td>
                   <PalletStatusBadge status={pallet.status} />
                 </td>
-                <td className="max-w-64 break-words text-slate-500">{locationLabel(locationOf(pallet))}</td>
+                <td className="max-w-64 break-words text-[var(--ink-3)]">{locationLabel(locationOf(pallet))}</td>
                 <td className="text-right">
                   <PalletRowActions pallet={pallet} existingBatches={actions.existingBatches} existingProducts={actions.existingProducts} erpManaged={actions.erpManaged} />
                 </td>

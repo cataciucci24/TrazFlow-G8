@@ -10,11 +10,11 @@ const DATE_FORMATTER = new Intl.DateTimeFormat("es-AR", {
 });
 
 const TONE_DOT: Record<TimelineEntry["tone"], string> = {
-  neutral: "bg-stone-400",
-  info: "bg-sky-500",
-  success: "bg-emerald-500",
-  warning: "bg-amber-500",
-  danger: "bg-red-500",
+  neutral: "bg-[var(--line-strong)]",
+  info: "bg-[var(--info)]",
+  success: "bg-[var(--success)]",
+  warning: "bg-[var(--caution)]",
+  danger: "bg-[var(--critical)]",
 };
 
 /**
@@ -37,20 +37,20 @@ export function EventTimeline({
   return (
     <section className="section-stack" aria-label={title}>
       <SectionHeader title={title} description={description} action={action} />
-      <div className="surface p-5 sm:p-6">
+      <div className="panel p-5 sm:p-6">
         {entries.length === 0 ? (
           <EmptyState title="Sin eventos registrados" description="Los eventos aparecerán acá a medida que se registren." />
         ) : (
-          <ol className="relative space-y-4 border-l border-stone-200 pl-6">
+          <ol className="relative space-y-4 border-l border-[var(--line)] pl-6">
             {entries.map((entry) => (
               <li key={entry.id} className="relative">
-                <span aria-hidden="true" className={`absolute -left-[1.95rem] top-1.5 h-3 w-3 rounded-full ring-4 ring-white ${TONE_DOT[entry.tone]}`} />
+                <span aria-hidden="true" className={`absolute -left-[1.95rem] top-1.5 h-3 w-3 rounded-full ring-4 ring-[var(--surface)] ${TONE_DOT[entry.tone]}`} />
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <p className="font-semibold text-slate-950">{entry.title}</p>
-                  <time dateTime={entry.at} className="text-xs text-slate-500">{DATE_FORMATTER.format(new Date(entry.at))}</time>
+                  <p className="body-strong text-[13px]">{entry.title}</p>
+                  <time dateTime={entry.at} className="text-xs text-[var(--ink-3)]">{DATE_FORMATTER.format(new Date(entry.at))}</time>
                 </div>
-                {entry.description && <p className="mt-1 text-sm text-slate-700">{entry.description}</p>}
-                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                {entry.description && <p className="mt-1 text-[13px] text-[var(--ink-2)]">{entry.description}</p>}
+                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--ink-3)]">
                   <span>{entry.actor ? `Por ${entry.actor}` : entry.eventType === "pallet_created" ? "Alta en TrazFlow" : "Sin usuario registrado"}</span>
                   {showPallet && entry.palletCode && (
                     <Link href={`/dashboard/traceability?qr=${encodeURIComponent(entry.palletCode)}`} className="table-action font-mono">

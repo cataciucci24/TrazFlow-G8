@@ -14,19 +14,19 @@ export function NewCompanyFields({ companyName, taxId, onCompanyNameChange, onTa
   return (
     <>
       <div>
-        <label htmlFor="companyName" className="block text-sm font-semibold text-stone-600">Nombre de la empresa</label>
+        <label htmlFor="companyName" className="block text-sm font-semibold text-[var(--ink-2)]">Nombre de la empresa</label>
         <input id="companyName" name={onCompanyNameChange ? undefined : "companyName"} required
           autoComplete="organization" maxLength={COMPANY_NAME_MAX_LENGTH}
           {...(onCompanyNameChange ? { value: companyName, onChange: onCompanyNameChange } : { defaultValue: companyName })}
           className="form-control mt-1" />
       </div>
       <div>
-        <label htmlFor="taxId" className="block text-sm font-semibold text-stone-600">CUIT</label>
+        <label htmlFor="taxId" className="block text-sm font-semibold text-[var(--ink-2)]">CUIT</label>
         <input id="taxId" name={onTaxIdChange ? undefined : "taxId"} required inputMode="numeric" maxLength={20}
           placeholder="30-12345678-9" aria-describedby="taxId-help" aria-invalid={taxIdInvalid || undefined}
           {...(onTaxIdChange ? { value: taxId, onChange: onTaxIdChange } : { defaultValue: taxId })}
           className="form-control mt-1" />
-        <p id="taxId-help" className={`mt-1 text-xs ${taxIdInvalid ? "text-red-700" : "text-stone-500"}`}>
+        <p id="taxId-help" className={`mt-1 text-xs ${taxIdInvalid ? "text-[var(--critical)]" : "text-[var(--ink-3)]"}`}>
           {taxIdInvalid ? "El CUIT no es válido: revisá los 11 dígitos." : "11 dígitos, con o sin guiones."}
         </p>
       </div>

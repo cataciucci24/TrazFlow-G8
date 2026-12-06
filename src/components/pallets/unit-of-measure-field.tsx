@@ -23,7 +23,7 @@ export function UnitOfMeasureField({
       <label className="form-label">
         Unidad de medida
         <input readOnly value={fixedUnit} className="form-control mt-2 font-normal" />
-        <span className="mt-1 block text-xs font-normal text-stone-500">Es la unidad del producto y no se puede cambiar.</span>
+        <span className="mt-1 block text-xs font-normal text-[var(--ink-3)]">Es la unidad del producto y no se puede cambiar.</span>
       </label>
     );
   }
@@ -47,7 +47,7 @@ export function UnitOfMeasureField({
         <option value="" disabled>Seleccioná una unidad</option>
         {PRODUCT_UNITS.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
       </select>
-      <span className="mt-1 block text-xs font-normal text-stone-500">Se guarda en el producto y vale para todos sus pallets. Solo kilogramos admite decimales.</span>
+      <span className="mt-1 block text-xs font-normal text-[var(--ink-3)]">Se guarda en el producto y vale para todos sus pallets. Solo kilogramos admite decimales.</span>
     </label>
   );
 }

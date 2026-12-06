@@ -45,17 +45,17 @@ function CapabilityList({ provider, capabilities }: { provider: string; capabili
   const unsupported = ERP_OPTIONAL_OPERATIONS.filter((operation) => !capabilities[operation]);
   if (!unsupported.length) return null;
   return (
-    <details className="surface mt-3 p-4 text-sm">
-      <summary className="cursor-pointer font-semibold text-slate-950">
+    <details className="panel mt-3 p-4 text-[13px]">
+      <summary className="cursor-pointer font-semibold text-[var(--ink)]">
         Qué soporta {provider} ({ERP_OPTIONAL_OPERATIONS.length - unsupported.length} de {ERP_OPTIONAL_OPERATIONS.length} operaciones opcionales)
       </summary>
-      <p className="mt-2 text-stone-600">
+      <p className="mt-2 text-[var(--ink-2)]">
         Siempre se verifica la conexión y se sincronizan depósitos, productos, lotes y stock. Lo que el ERP no soporta no se
         le envía: queda como «no aplica», sin reintentos.
       </p>
       <ul className="mt-2 grid gap-1 sm:grid-cols-2">
         {ERP_OPTIONAL_OPERATIONS.map((operation) => (
-          <li key={operation} className={capabilities[operation] ? "text-slate-950" : "text-stone-500"}>
+          <li key={operation} className={capabilities[operation] ? "text-[var(--ink)]" : "text-[var(--ink-3)]"}>
             <span aria-hidden="true">{capabilities[operation] ? "✓" : "—"}</span>{" "}
             {ERP_OPERATION_LABELS[operation]}
             <span className="sr-only">{capabilities[operation] ? ": soportada" : ": no aplica"}</span>
@@ -68,8 +68,8 @@ function CapabilityList({ provider, capabilities }: { provider: string; capabili
 
 export function IntegrationOverviewFallback() {
   return (
-    <section className="surface p-4 sm:p-5" aria-busy="true">
-      <p role="status" className="text-sm text-stone-500">Verificando la conexión con el ERP…</p>
+    <section className="panel p-4 sm:p-5" aria-busy="true">
+      <p role="status" className="text-sm text-[var(--ink-3)]">Verificando la conexión con el ERP…</p>
     </section>
   );
 }

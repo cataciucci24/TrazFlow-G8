@@ -9,6 +9,7 @@ import { Badge, EmptyState, InlineAlert, OperationProgress } from "@/components/
 import { ScanButton } from "@/components/ui/scan-button";
 
 import { useCallback, useRef, useState, useTransition } from "react";
+import { Check } from "lucide-react";
 
 import { resolvePalletScan } from "@/lib/scans/pallet-code-actions";
 import { QrScanner } from "@/components/pallet-validation/qr-scanner";
@@ -31,17 +32,19 @@ type PendingOrder = "location" | "original";
 function PalletRow({ pallet, layouts }: { pallet: OrderPalletValidation; layouts: Record<string, WarehouseLayout> }) {
   return (
     <li className="flex gap-3 py-3 text-sm">
-      <span aria-hidden="true" className={`mt-1 size-2.5 shrink-0 rounded-full ${pallet.validatedAt ? "bg-emerald-600" : "border border-slate-300 bg-white"}`} />
+      <span aria-hidden="true" className={`check-dot ${pallet.validatedAt ? "check-dot-done" : ""}`}>
+        {pallet.validatedAt ? <Check strokeWidth={2.5} /> : null}
+      </span>
       <div className="min-w-0 flex-1">
-        <p className="break-all font-mono font-semibold text-slate-950">{pallet.qrCode}</p>
+        <p className="code break-all text-[13px] font-semibold text-[var(--ink)]">{pallet.qrCode}</p>
         {pallet.contents && pallet.contents.length > 1 && <PalletContentList items={pallet.contents} />}
-        <p className="text-stone-500">
+        <p className="text-[var(--ink-3)]">
           {pallet.productName} ({pallet.productSku}) · Lote {pallet.batchNumber}
         </p>
         <ValidationLocation location={pallet.location} layouts={layouts} />
       </div>
-      <span className="shrink-0 text-xs text-slate-500">
-        {pallet.validatedAt ? "Validado" : "Pendiente"}
+      <span className="shrink-0">
+        <Badge tone={pallet.validatedAt ? "success" : "neutral"}>{pallet.validatedAt ? "Validado" : "Pendiente"}</Badge>
       </span>
     </li>
   );
@@ -178,11 +181,17 @@ export function PalletValidationPanel({
             <button type="submit" disabled={isPending || !manualCode.trim() || pallets.length === 0} aria-busy={isPending} className="button-primary">{isPending ? "Validando…" : "Validar"}</button>
           </form>
         </div>
-        <div className="surface p-5">
-          <h2 className="text-sm font-bold tracking-[0.08em] text-stone-500">ESTADO DE LA ORDEN</h2>
-          <div className="mt-4 flex items-center justify-between"><p className="font-mono font-bold">{orderCode ?? orderId.slice(0, 8).toUpperCase()}</p><Badge tone={missingPallets.length === 0 ? "success" : "warning"}>{missingPallets.length === 0 ? "COMPLETA" : `${missingPallets.length} PENDIENTES`}</Badge></div>
+        <section className="panel panel-body" aria-labelledby="load-progress-title">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="load-progress-title" className="label">Avance de la carga</h2>
+            <p className="value text-xl">{validatedCount}<span className="ink-3 font-[family-name:var(--font-ui)] text-xs font-medium"> / {pallets.length}</span></p>
+          </div>
           <OperationProgress completed={validatedCount} total={pallets.length} label="pallets confirmados" />
-        </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <span className="code text-xs ink-3">Orden {orderCode ?? orderId.slice(0, 8).toUpperCase()}</span>
+            <Badge tone={missingPallets.length === 0 ? "success" : "warning"}>{missingPallets.length === 0 ? "Carga completa" : `${missingPallets.length} ${missingPallets.length === 1 ? "pendiente" : "pendientes"}`}</Badge>
+          </div>
+        </section>
       </div>
 
       {submissionError && <InlineAlert variant="danger">{submissionError}</InlineAlert>}
@@ -195,10 +204,10 @@ export function PalletValidationPanel({
 
       {pallets.length > 0 && missingPallets.length === 0 && incorrectPallets.length === 0 && (
         <InlineAlert variant="success" announce={false}>
-          <p className="font-medium text-green-800">
+          <p className="font-medium text-[var(--success)]">
             Carga sin inconsistencias
           </p>
-          <p className="mt-1 text-sm text-green-700">
+          <p className="mt-1 text-sm text-[var(--success)]">
             Todos los pallets asociados a la orden fueron validados correctamente.
           </p>
         </InlineAlert>
@@ -206,13 +215,13 @@ export function PalletValidationPanel({
 
       {incorrectPallets.length > 0 && (
         <InlineAlert variant="warning" announce={false}>
-          <p className="font-medium text-amber-900">
+          <p className="font-medium text-[var(--caution)]">
             Inconsistencias detectadas
           </p>
-          <p className="mt-3 text-sm font-medium text-amber-900">
+          <p className="mt-3 text-sm font-medium text-[var(--caution)]">
             Pallets incorrectos:
           </p>
-          <ul className="mt-1 list-disc pl-5 text-sm text-amber-800">
+          <ul className="mt-1 list-disc pl-5 text-sm text-[var(--caution)]">
             {incorrectPallets.map((qrCode) => (
               <li key={qrCode}>{qrCode}</li>
             ))}
@@ -227,11 +236,11 @@ export function PalletValidationPanel({
           {missingPallets.length > 0 && (
             <section aria-labelledby="pending-pallets-title" className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 id="pending-pallets-title" className="text-xs font-bold tracking-[0.1em] text-stone-500">PENDIENTES DE ESCANEAR ({missingPallets.length})</h3>
-                <div role="group" aria-label="Ordenar pendientes" className="inline-flex rounded-lg border border-stone-200 p-0.5 text-xs font-semibold">
+                <h3 id="pending-pallets-title" className="label">Pendientes de escanear ({missingPallets.length})</h3>
+                <div role="group" aria-label="Ordenar pendientes" className="seg">
                   {([["location", "Por ubicación"], ["original", "Orden original"]] as const).map(([value, label]) => (
                     <button key={value} type="button" aria-pressed={pendingOrder === value} onClick={() => setPendingOrder(value)}
-                      className={`min-h-9 rounded-md px-3 ${pendingOrder === value ? "bg-stone-900 text-white" : "text-stone-600 hover:bg-stone-100"}`}>
+                      className="seg-item">
                       {label}
                     </button>
                   ))}
@@ -244,7 +253,7 @@ export function PalletValidationPanel({
           )}
           {validatedPallets.length > 0 && (
             <section aria-labelledby="validated-pallets-title" className="space-y-3">
-              <h3 id="validated-pallets-title" className="text-xs font-bold tracking-[0.1em] text-stone-500">VALIDADOS ({validatedPallets.length})</h3>
+              <h3 id="validated-pallets-title" className="label">Validados ({validatedPallets.length})</h3>
               <ul className="operation-list">
               {validatedPallets.map((pallet) => <PalletRow key={pallet.id} pallet={pallet} layouts={layouts} />)}
               </ul>
@@ -253,10 +262,15 @@ export function PalletValidationPanel({
         </div>
       )}
 
-      <section className="surface bg-[#f9fbfb] p-4">
+      <section className="panel" aria-labelledby="scan-history-title">
         {/* Un renglón por código: el escaneo más reciente (scan-history.ts). */}
-        <h3 className="text-xs font-bold tracking-[0.1em] text-stone-500">HISTORIAL DE ESCANEOS ({history.length})</h3>
-        {history.length === 0 ? <EmptyState title="Sin escaneos registrados" description="El historial se completará al escanear o validar pallets de esta orden." /> : <ul className="mt-3 space-y-2 text-sm">{history.map((scan) => <li key={scan.key} className="flex items-center gap-2"><span className={scan.tone === "success" ? "text-emerald-600" : scan.tone === "warning" ? "text-amber-600" : "text-red-600"}>●</span><span className="min-w-0 break-all font-mono font-semibold">{scan.code}</span><span className="text-stone-500">{scan.message}</span></li>)}</ul>}
+        <div className="panel-head">
+          <div>
+            <h3 id="scan-history-title" className="panel-title">Historial de escaneos ({history.length})</h3>
+            <p className="meta mt-0.5">El más reciente arriba.</p>
+          </div>
+        </div>
+        {history.length === 0 ? <EmptyState title="Sin escaneos registrados" description="El historial se completará al escanear o validar pallets de esta orden." /> : <ul className="list px-[0.9375rem]">{history.map((scan) => <li key={scan.key} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 py-2 text-[13px]"><span aria-hidden="true" className={`dot ${scan.tone === "success" ? "dot-ok" : scan.tone === "warning" ? "dot-warn" : "dot-bad"}`} /><span className="code min-w-0 break-all font-semibold">{scan.code}</span><span className={`meta ml-auto ${scan.tone === "success" ? "" : scan.tone === "warning" ? "text-[var(--caution)]" : "text-[var(--critical)]"}`}>{scan.message}</span></li>)}</ul>}
       </section>
 
       {isScannerOpen && (

@@ -1,5 +1,7 @@
 "use client";
 
+import { Check, TriangleAlert } from "lucide-react";
+
 import { ObservedContentForm } from "@/components/pallets/observed-content-form";
 import type { ObservedPalletItem } from "@/lib/pallets/item-input";
 import { useCallback, useRef, useState, useTransition } from "react";
@@ -79,13 +81,13 @@ export function DeliveryPanel({ orderId, orderCode, status, pallets, canDeliver 
       <ScanButton disabled={!canDeliver || isPending || isResolving || pallets.length === 0} busy={isPending}
         onClick={() => { setResult(null); setFeedback(null); setScannerOpen(true); }}
         label="Escanear pallet en la entrega" busyLabel="Registrando…" />
-      <div className="surface p-5">
-        <div className="flex items-center justify-between gap-3">
-          <div><p className="text-xs font-bold tracking-[0.08em] text-stone-500">PROGRESO</p><p className="mt-1 font-mono font-bold">{orderCode ?? orderId.slice(0, 8).toUpperCase()}</p></div>
+      <section className="panel panel-body" aria-label="Progreso de la entrega">
+        <div className="flex items-start justify-between gap-3">
+          <div><p className="label">Progreso de la entrega</p><p className="code mt-1 text-xs ink-3">Orden {orderCode ?? orderId.slice(0, 8).toUpperCase()}</p></div>
           <Badge tone={hasDiscrepancy ? "danger" : processed === pallets.length ? "success" : "warning"}>{processed} / {pallets.length}</Badge>
         </div>
         <OperationProgress completed={processed} total={pallets.length} label="pallets procesados" />
-      </div>
+      </section>
     </div>
 
     {canDeliver && pallets.length > 0 && <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); readCode(manualCode); }}>
@@ -104,10 +106,12 @@ export function DeliveryPanel({ orderId, orderCode, status, pallets, canDeliver 
     {pallets.length === 0 ? <EmptyState title="Entrega sin pallets" description="No hay pallets esperados para procesar." /> :
       <ul className="operation-list">
         {pallets.map((pallet) => <li key={pallet.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center">
-          <span aria-hidden="true" className={`size-3 shrink-0 rounded-full ${pallet.deliveryOutcome === "delivered" ? "bg-emerald-600" : pallet.deliveryOutcome ? "bg-red-600" : "border border-stone-300"}`} />
+          <span aria-hidden="true" className={`check-dot ${pallet.deliveryOutcome === "delivered" ? "check-dot-done" : pallet.deliveryOutcome ? "check-dot-bad" : ""}`}>
+            {pallet.deliveryOutcome === "delivered" ? <Check strokeWidth={2.5} /> : pallet.deliveryOutcome ? <TriangleAlert strokeWidth={2.25} /> : null}
+          </span>
           <div className="min-w-0 flex-1">
-            <p className="break-all font-mono font-semibold">{pallet.qrCode}</p>
-            <ul className="text-sm text-stone-500">{(pallet.contents ?? [pallet]).map((item, index) => <li key={index}>{item.productName} ({item.productSku}) · Lote {item.batchNumber} · {item.quantity ?? "—"} {item.unitOfMeasure}</li>)}</ul>
+            <p className="code break-all text-[13px] font-semibold text-[var(--ink)]">{pallet.qrCode}</p>
+            <ul className="text-sm text-[var(--ink-3)]">{(pallet.contents ?? [pallet]).map((item, index) => <li key={index}>{item.productName} ({item.productSku}) · Lote {item.batchNumber} · {item.quantity ?? "—"} {item.unitOfMeasure}</li>)}</ul>
           </div>
           {pallet.deliveryOutcome ? <Badge tone={pallet.deliveryOutcome === "delivered" ? "success" : "danger"}>{pallet.deliveryOutcome === "delivered" ? "Entregado" : pallet.deliveryOutcome === "missing" ? "Faltante" : pallet.deliveryOutcome === "content_mismatch" ? "Diferencia por ítem" : "Dañado"}</Badge>
             : <button type="button" className="button-secondary button-sm" disabled={!canDeliver || isPending} onClick={() => submit(pallet.qrCode, "missing")}>Marcar faltante</button>}

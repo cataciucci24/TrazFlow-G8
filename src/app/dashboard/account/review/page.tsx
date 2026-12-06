@@ -49,20 +49,20 @@ export default async function PlanReviewPage({ searchParams }: {
         <section className="surface section-stack p-5 sm:p-6" aria-labelledby="selected-plan-title">
           <div>
             <Badge tone="info">Selección provisional</Badge>
-            <h2 id="selected-plan-title" className="mt-3 text-2xl font-bold text-stone-950">{selected.name}</h2>
+            <h2 id="selected-plan-title" className="mt-3 text-2xl font-bold text-[var(--ink)]">{selected.name}</h2>
             <p className="plan-price mt-4">{formatPlanPrice(selected.monthlyPriceCents, selected.currency)}{selected.monthlyPriceCents !== null ? <span className="plan-period"> / mes</span> : null}</p>
-            <p className="mt-2 text-sm text-stone-600">Moneda: {selected.currency}</p>
+            <p className="mt-2 text-sm text-[var(--ink-2)]">Moneda: {selected.currency}</p>
           </div>
           <dl className="plan-limits sm:grid-cols-2">
             <div><dt>Operadores</dt><dd>{operatorLimitLabel(selected.maxOperators)}</dd></div>
             <div><dt>Pallets</dt><dd>{palletLimitLabel(selected.maxPalletsPerMonth)}</dd></div>
           </dl>
-          <p className="text-sm text-stone-600">{current.plan ? `Plan actual de tu empresa: ${current.plan.name}.` : "Tu empresa no tiene un plan asignado."}</p>
+          <p className="text-sm text-[var(--ink-2)]">{current.plan ? `Plan actual de tu empresa: ${current.plan.name}.` : "Tu empresa no tiene un plan asignado."}</p>
         </section>
         {usage.available ? <PlanLimitNotice plan={selected} usage={usage.usage} context={isLowerPlan(catalog.plans, current.plan?.code ?? null, selected.code) ? "lower" : "selected"} /> : null}
-        {selected.preliminary ? <p className="text-xs leading-relaxed text-stone-500"><span className="font-medium">Propuesta comercial preliminar</span>. Los precios y límites publicados están pendientes de validación comercial.</p> : null}
+        {selected.preliminary ? <p className="text-xs leading-relaxed text-[var(--ink-3)]"><span className="font-medium">Propuesta comercial preliminar</span>. Los precios y límites publicados están pendientes de validación comercial.</p> : null}
         <section className="surface section-stack p-5 sm:p-6" aria-label="Confirmar cambio de plan">
-          <p className="text-sm text-stone-600">El cambio actualiza inmediatamente la asignación interna de la empresa. No representa una contratación formal ni genera cobros. Conserva los datos y el consumo acumulado.</p>
+          <p className="text-sm text-[var(--ink-2)]">El cambio actualiza inmediatamente la asignación interna de la empresa. No representa una contratación formal ni genera cobros. Conserva los datos y el consumo acumulado.</p>
           {!current.plan ? <InlineAlert variant="info">Tu empresa no tiene un plan asignado. La asignación inicial requiere gestión administrativa.</InlineAlert>
             : access.canceledAt ? <InlineAlert variant="info">{planChangeMessages.subscription_canceled}</InlineAlert>
             : selected.monthlyPriceCents === null ? <><InlineAlert variant="info">Este plan requiere gestión comercial y no puede activarse automáticamente.</InlineAlert><button className="button-primary" disabled>Requiere gestión comercial</button></>

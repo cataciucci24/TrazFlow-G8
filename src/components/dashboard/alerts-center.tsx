@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import {
-  CompactSummaryCard,
   EmptyState,
   InlineAlert,
   SectionHeader,
@@ -12,7 +11,6 @@ import {
   TableShell,
   type AlertStatus,
   type AlertType,
-  type CompactSummaryTone,
 } from "@/components/ui/design-system";
 import { ExpirationThresholdsForm } from "@/components/dashboard/expiration-thresholds-form";
 import type { DistributorStockAlert, ExpirationAlert, ExpirationThresholds } from "@/lib/types";
@@ -37,10 +35,10 @@ type UnifiedAlert = {
 };
 
 // Mismos colores que los badges de estado de la tabla.
-const statusCards: { value: AlertStatus; label: string; tone: CompactSummaryTone }[] = [
-  { value: "critical", label: "Crítico", tone: "red" },
-  { value: "caution", label: "Precaución", tone: "amber" },
-  { value: "upcoming", label: "Próximo", tone: "sky" },
+const statusCards: { value: AlertStatus; label: string }[] = [
+  { value: "critical", label: "Crítico" },
+  { value: "caution", label: "Precaución" },
+  { value: "upcoming", label: "Próximo" },
 ];
 
 const NUMBER_FORMATTER = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 1 });
@@ -108,41 +106,32 @@ export function AlertsCenter({
   };
 
   return (
-    <div className="space-y-10">
-      <section aria-labelledby="alert-summary-title" className="section-stack">
-        <SectionHeader
-          id="alert-summary-title"
-          title="Resumen de alertas"
-          description="Tocá una prioridad para filtrar las alertas activas."
-        />
-        <div className="grid gap-4 sm:grid-cols-3">
-          {statusCards.map((card) => {
-            const isActive = statusFilter === card.value;
-            return (
-              <CompactSummaryCard
-                key={card.value}
-                label={card.label}
-                value={counts[card.value]}
-                tone={card.tone}
-                pressed={isActive}
-                onClick={() => setStatusFilter(isActive ? "all" : card.value)}
-              />
-            );
-          })}
-        </div>
-        <ExpirationThresholdsForm thresholds={thresholds} />
-      </section>
-
+    <div className="section-stack">
       <section aria-labelledby="active-alerts-title" className="section-stack">
         <SectionHeader
           id="active-alerts-title"
           title="Alertas activas"
           description="Situaciones detectadas que requieren seguimiento."
-          action={<p className="text-sm text-slate-500">{pluralizeAlert(filteredAlerts.length)}</p>}
+          action={<p className="list-count">{pluralizeAlert(filteredAlerts.length)}</p>}
         />
 
-        <div className="filter-panel flex flex-col gap-4">
-          <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+        <div className="flex flex-col gap-4">
+          {/* Rediseño: prioridad, tipo y ubicación como controles segmentados (reemplazan tarjetas y chips). */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="seg" role="group" aria-label="Prioridad (tocá una para filtrar)">
+              <button type="button" className="seg-item" aria-pressed={statusFilter === "all"} onClick={() => setStatusFilter("all")}>
+                Todas <span className="seg-count">{alerts.length}</span>
+              </button>
+              {statusCards.map((card) => {
+                const isActive = statusFilter === card.value;
+                return (
+                  <button key={card.value} type="button" className="seg-item" aria-pressed={isActive}
+                    onClick={() => setStatusFilter(isActive ? "all" : card.value)}>
+                    <span aria-hidden="true" className={`seg-dot seg-dot-alert-${card.value}`} />{card.label} <span className="seg-count">{counts[card.value]}</span>
+                  </button>
+                );
+              })}
+            </div>
             <FilterGroup
               label="Tipo de alerta"
               value={typeFilter}
@@ -164,6 +153,8 @@ export function AlertsCenter({
               ]}
             />
           </div>
+
+          <ExpirationThresholdsForm thresholds={thresholds} />
 
           {!inventorySourceAvailable ? (
             <InlineAlert variant="warning">
@@ -194,12 +185,12 @@ export function AlertsCenter({
                   {filteredAlerts.map((alert) => (
                     <tr role="row" key={alert.id} className={`alert-row-${alert.status}`}>
                       <td role="cell" data-label="Producto" className="mobile-primary">
-                        <p className="font-semibold text-slate-950">{alert.productName}</p>
+                        <p className="font-semibold text-[var(--ink)]">{alert.productName}</p>
                         <p className="table-secondary font-mono">
                           {alert.productSku}{alert.batchNumber ? ` · Lote ${alert.batchNumber}` : ""}
                         </p>
                       </td>
-                      <td role="cell" data-label="Ubicación" className="mobile-priority max-w-56 text-slate-600">
+                      <td role="cell" data-label="Ubicación" className="mobile-priority max-w-56 text-[var(--ink-2)]">
                         <p>{alert.location}</p>
                         <p className="table-secondary">{ORIGIN_LABELS[alert.origin]}</p>
                       </td>
@@ -237,21 +228,18 @@ function FilterGroup<T extends string>({
   options: { value: T; label: string }[];
 }) {
   return (
-    <fieldset className="filter-group">
-      <legend className="filter-legend">
-        {label}
-      </legend>
+    <div className="seg" role="group" aria-label={label}>
       {options.map((option) => (
         <button
           key={option.value}
           type="button"
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
-          className={`filter-chip ${value === option.value ? "filter-chip-active" : ""}`}
+          className="seg-item"
         >
           {option.label}
         </button>
       ))}
-    </fieldset>
+    </div>
   );
 }

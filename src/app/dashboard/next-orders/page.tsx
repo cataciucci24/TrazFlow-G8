@@ -18,8 +18,8 @@ export default async function NextOrdersPage() {
       <SummaryCard label="FECHA ESTIMADA SUPERADA" value={forecasts.filter((item) => item.overdueDays > 0).length} />
       <SummaryCard label="HISTORIAL INSUFICIENTE" value={forecasts.filter((item) => !item.estimatedDate).length} />
     </section>
-    <details className="surface p-4 text-sm text-stone-600">
-      <summary className="cursor-pointer font-medium text-stone-900">Cómo calculamos las fechas</summary>
+    <details className="surface p-4 text-sm text-[var(--ink-2)]">
+      <summary className="cursor-pointer font-medium text-[var(--ink)]">Cómo calculamos las fechas</summary>
       <div className="mt-3 space-y-2">
         <p>Usamos la fecha real de confirmación de todos los despachos del cliente, incluidos los ya entregados. Sumamos al último despacho el intervalo promedio entre despachos.</p>
         <p>El rango se amplía según la variación de esos intervalos (promedio ± un desvío estándar). Es orientativo: no garantiza una fecha ni crea órdenes automáticamente.</p>
@@ -27,6 +27,6 @@ export default async function NextOrdersPage() {
       </div>
     </details>
     <CustomerForecasts forecasts={forecasts} />
-    <p className="text-xs text-stone-500">Calculado al abrir la pantalla: {new Intl.DateTimeFormat("es-AR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Argentina/Buenos_Aires" }).format(new Date(calculatedAt))}.</p>
+    <p className="text-xs text-[var(--ink-3)]">Calculado al abrir la pantalla: {new Intl.DateTimeFormat("es-AR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Argentina/Buenos_Aires" }).format(new Date(calculatedAt))}.</p>
   </div>;
 }

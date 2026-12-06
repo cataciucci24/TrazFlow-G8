@@ -63,12 +63,12 @@ export default async function TripPlanningPage({ searchParams }: { searchParams:
         <SectionHeader title="Vehículos" description="Un vehículo por chofer, con cuántos pallets entran." />
         <Surface className="space-y-4 p-6">
           <VehicleForm drivers={plans.map((plan) => ({ id: plan.driverId, name: plan.driverName }))} vehicles={vehicles} />
-          {plans.length === 0 ? <p className="text-sm text-stone-500">La empresa todavía no tiene choferes activos.</p> : (
-            <ul className="divide-y divide-stone-200 text-sm">
+          {plans.length === 0 ? <p className="text-sm text-[var(--ink-3)]">La empresa todavía no tiene choferes activos.</p> : (
+            <ul className="divide-y divide-[var(--line)] text-sm">
               {plans.map((plan) => (
                 <li key={plan.driverId} className="flex flex-wrap justify-between gap-2 py-2">
                   <span className="font-semibold">{plan.driverName}</span>
-                  <span className="text-stone-600">{plan.vehicle ? `${plan.vehicle.name} · ${plan.vehicle.capacityPallets} pallets` : "Sin vehículo"}</span>
+                  <span className="text-[var(--ink-2)]">{plan.vehicle ? `${plan.vehicle.name} · ${plan.vehicle.capacityPallets} pallets` : "Sin vehículo"}</span>
                 </li>
               ))}
             </ul>
@@ -85,8 +85,8 @@ function TripCard({ plan }: { plan: DriverTripPlan }) {
     <Surface className="space-y-3 p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="font-semibold text-stone-950">{plan.driverName}</h3>
-          <p className="text-sm text-stone-500">{vehicle ? vehicle.name : "Sin vehículo cargado"}</p>
+          <h3 className="font-semibold text-[var(--ink)]">{plan.driverName}</h3>
+          <p className="text-sm text-[var(--ink-3)]">{vehicle ? vehicle.name : "Sin vehículo cargado"}</p>
         </div>
         {suggestion
           ? <Badge tone={suggestion.fits ? "success" : "danger"}>{suggestion.totalPallets} / {suggestion.capacityPallets} pallets</Badge>
@@ -102,7 +102,7 @@ function TripCard({ plan }: { plan: DriverTripPlan }) {
         </InlineAlert>
       ) : null}
 
-      <ul className="divide-y divide-stone-200 text-sm">
+      <ul className="divide-y divide-[var(--line)] text-sm">
         {(suggestion ? [...suggestion.loaded, ...suggestion.deferred, ...suggestion.oversized] : plan.orders).map((order) => (
           <OrderRow key={order.id} order={order}
             outcome={!suggestion ? null : suggestion.oversized.includes(order) ? "oversized" : suggestion.deferred.includes(order) ? "deferred" : "loaded"} />
@@ -117,7 +117,7 @@ function OrderRow({ order, outcome }: { order: TripOrderInput; outcome: "loaded"
     <li className="flex flex-wrap items-center justify-between gap-2 py-2">
       <span>
         <span className="font-mono">{order.label}</span>
-        <span className="text-stone-500"> · prevista {formatDate(order.estimatedDate)} · {order.palletCount === 0 ? "sin pallets armados" : order.palletCount === 1 ? "1 pallet" : `${order.palletCount} pallets`}</span>
+        <span className="text-[var(--ink-3)]"> · prevista {formatDate(order.estimatedDate)} · {order.palletCount === 0 ? "sin pallets armados" : order.palletCount === 1 ? "1 pallet" : `${order.palletCount} pallets`}</span>
       </span>
       {outcome === "loaded" ? <Badge tone="success">Entra</Badge> : null}
       {outcome === "deferred" ? <Badge tone="warning">Próximo viaje</Badge> : null}

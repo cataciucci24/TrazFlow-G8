@@ -5,7 +5,7 @@ const FORMAT = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 2 });
 
 /**
  * Pedido del ERP frente a lo armado, línea por línea (TRZ-100), con la forma del rediseño: producto, armado sobre
- * pedido, lo que falta o sobra y una barra de avance. Mismos datos que OrderLinesSummary.
+ * pedido, lo que falta o sobra y una barra de avance.
  */
 export function OrderLinesPanel({ hasLines, rows, palletCount }: { hasLines: boolean; rows: OrderProductComparison[]; palletCount: number }) {
   if (!hasLines) {

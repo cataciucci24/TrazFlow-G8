@@ -39,7 +39,7 @@ export function RedistributionSuggestions({
                 <th scope="col" className="text-right">Cobertura después</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-stone-200">
+            <tbody className="divide-y divide-[var(--line)]">
               {suggestions.map((suggestion) => (
                 <tr key={`${suggestion.distributorName}-${suggestion.productSku}`}>
                   <td className="font-medium">{suggestion.distributorName}</td>

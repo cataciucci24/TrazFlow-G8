@@ -30,18 +30,18 @@ export function UnreportedTable({ rows, detailHref }: { rows: UnreportedOrder[];
             <tr role="row" key={row.orderId}>
               <td role="cell" data-label="Orden del ERP" className="mobile-primary">
                 <span className="font-mono font-bold">{row.orderExternalId}</span>
-                {row.distributorName ? <span className="block text-xs text-stone-500">{row.distributorName}</span> : null}
+                {row.distributorName ? <span className="block text-xs text-[var(--ink-3)]">{row.distributorName}</span> : null}
               </td>
-              <td role="cell" data-label="Despachada" className="text-stone-700">{formatSyncedAt(row.confirmedAt)}</td>
+              <td role="cell" data-label="Despachada" className="text-[var(--ink-2)]">{formatSyncedAt(row.confirmedAt)}</td>
               <td role="cell" data-label="Estado de la orden"><OrderStatusBadge status={row.orderStatus as OrderStatus} /></td>
               <td role="cell" data-label="Reporte al ERP" className="mobile-priority text-sm">
                 {row.eventStatus === "missing"
-                  ? <span className="font-medium text-red-700">Sin reporte generado</span>
+                  ? <span className="font-medium text-[var(--critical)]">Sin reporte generado</span>
                   : <>
                       <IntegrationBadgeView badge={activityBadge("dispatch_confirmed", row.eventStatus)} detail={ACTIVITY_STATUS_LABELS[row.eventStatus]} />
-                      {row.lastErrorCode ? <span className="ml-2 font-mono text-xs text-stone-500">{row.lastErrorCode}</span> : null}
+                      {row.lastErrorCode ? <span className="ml-2 font-mono text-xs text-[var(--ink-3)]">{row.lastErrorCode}</span> : null}
                       {row.eventStatus === "pending" && row.nextAttemptAt
-                        ? <span className="block text-xs text-stone-500">Próximo intento {formatSyncedAt(row.nextAttemptAt)}</span>
+                        ? <span className="block text-xs text-[var(--ink-3)]">Próximo intento {formatSyncedAt(row.nextAttemptAt)}</span>
                         : null}
                     </>}
               </td>

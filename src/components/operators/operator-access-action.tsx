@@ -15,7 +15,7 @@ export function OperatorAccessAction({ operator }: { operator: CompanyOperator }
       {!confirming ? (
         // Mismo ancho en ambos botones para que queden centrados entre filas; restaurar va sin borde.
         <button type="button" className={`${revoked ? "button-ghost" : "button-secondary"} button-sm w-[10.5rem] whitespace-nowrap`} onClick={() => setConfirming(true)}>
-          {!revoked && <svg viewBox="0 0 20 20" aria-hidden="true" className="size-4 text-stone-400" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round"><path d="M5 10h10" /></svg>}
+          {!revoked && <svg viewBox="0 0 20 20" aria-hidden="true" className="size-4 text-[var(--ink-3)]" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round"><path d="M5 10h10" /></svg>}
           {revoked ? "Restaurar acceso" : "Revocar acceso"}
         </button>
       ) : (

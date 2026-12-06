@@ -47,12 +47,12 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         : payments.available ? <InlineAlert variant="info">No hay un período pagado vigente. Comunicate con el equipo comercial para gestionar la baja.</InlineAlert>
         : null}
     </section> : null}
-    <section className="border-t border-stone-200 pt-4" aria-labelledby="account-title">
+    <section className="border-t border-[var(--line)] pt-4" aria-labelledby="account-title">
       <h2 id="account-title" className="sr-only">Tu cuenta</h2>
       <dl className="detail-fields flex flex-wrap gap-x-8 gap-y-3 text-xs">
-        <div><dt className="text-stone-500">Nombre</dt><dd className="mt-1 break-all font-medium text-stone-700">{profile.name}</dd></div>
-        <div><dt className="text-stone-500">Email</dt><dd className="mt-1 font-semibold">{profile.email}</dd></div>
-        <div><dt className="text-stone-500">Rol activo</dt><dd className="mt-1 font-semibold">Logística</dd></div>
+        <div><dt className="text-[var(--ink-3)]">Nombre</dt><dd className="mt-1 break-all font-medium text-[var(--ink-2)]">{profile.name}</dd></div>
+        <div><dt className="text-[var(--ink-3)]">Email</dt><dd className="mt-1 font-semibold">{profile.email}</dd></div>
+        <div><dt className="text-[var(--ink-3)]">Rol activo</dt><dd className="mt-1 font-semibold">Logística</dd></div>
       </dl>
     </section>
   </div>;

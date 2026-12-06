@@ -10,17 +10,17 @@ import { INTEGRATION_TAB_LABELS, INTEGRATION_TABS, type IntegrationTab } from "@
  */
 export function IntegrationTabs({ active, failed = 0 }: { active: IntegrationTab; failed?: number }) {
   return (
-    <nav className="flex gap-2 overflow-x-auto border-b border-stone-200" aria-label="Secciones de la integración con el ERP">
+    <nav className="tabs" aria-label="Secciones de la integración con el ERP">
       {INTEGRATION_TABS.map((tab) => (
         <Link
           key={tab}
           href={integrationTabHref(tab)}
           aria-current={active === tab ? "page" : undefined}
-          className={`flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-4 py-3 text-sm font-bold transition-colors ${active === tab ? "border-[var(--brand)] text-[var(--brand)]" : "border-transparent text-stone-500 hover:text-stone-800"}`}
+          className="tab gap-1.5"
         >
           {INTEGRATION_TAB_LABELS[tab]}
           {tab === "actividad" && failed > 0 ? (
-            <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">
+            <span className="rounded-full bg-[var(--critical-soft)] px-1.5 text-[11px] font-semibold text-[var(--critical)]">
               {failed}<span className="sr-only"> reportes fallidos</span>
             </span>
           ) : null}

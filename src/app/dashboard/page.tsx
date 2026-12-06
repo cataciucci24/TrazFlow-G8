@@ -2,10 +2,10 @@ import { requireUserProfile, hasRole } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { getExpirationAlerts } from "@/lib/pallets/queries";
 import { getDistributorStockAlerts } from "@/lib/stock-alerts/queries";
-import { EmptyState, OperationCard, OperationProgress, OrderStatusBadge, PageHeader, SectionHeader } from "@/components/ui/design-system";
+import { EmptyState, OrderStatusBadge, PageHeader, ProgressRing, SectionHeader } from "@/components/ui/design-system";
 import type { OrderStatus } from "@/lib/types";
 import Link from "next/link";
-import { orderDisplayCode } from "@/lib/orders/display";
+import { formatOrderDate, orderDisplayCode } from "@/lib/orders/display";
 import { AutoRefresh } from "@/components/ui/auto-refresh";
 import { redirect } from "next/navigation";
 import { LogisticsOverview } from "@/components/dashboard/logistics-overview";
@@ -19,7 +19,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   if (hasRole(profile, "warehouse_operator")) {
     const supabase = await createClient();
-    let query = supabase.from("dispatch_orders").select("id, status, source_system, external_id, distributors ( name ), order_pallets ( validated_at )").order("created_at", { ascending: true });
+    let query = supabase.from("dispatch_orders").select("id, status, source_system, external_id, estimated_dispatch_date, distributors ( name ), order_pallets ( validated_at )").order("created_at", { ascending: true });
     query = query.eq("company_id", profile.companyId).in("status", ["draft", "validating", "has_discrepancy"]);
     const { data: orders } = await query;
 
@@ -29,11 +29,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <div className="app-page">
         {/* Las órdenes que logística arma aparecen solas. */}
         <AutoRefresh />
-        <PageHeader title={heading} description="Seleccioná una orden para validar los pallets mediante cámara o ingresando su código." />
+        <PageHeader title={heading} description="Elegí una orden para validar los pallets con la cámara o ingresando su código." />
         {assignedOrders.length > 0 ? (
-          <section className="section-stack">
-            <SectionHeader title="Estado de órdenes" description="Órdenes asignadas que requieren validación operativa." />
-            <div className="grid gap-4 lg:grid-cols-2">
+          <section className="section-stack" aria-labelledby="warehouse-orders-title">
+            <h2 id="warehouse-orders-title" className="sr-only">Órdenes para validar</h2>
+            <div className="grid-cards">
               {assignedOrders.map((order) => {
                 const distributor = Array.isArray(order.distributors) ? order.distributors[0] : order.distributors;
                 const pallets = order.order_pallets ?? [];
@@ -44,10 +44,18 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                     href={`/dashboard/orders/${order.id}`}
                     className="surface operation-card"
                   >
-                    <OperationCard code={orderDisplayCode({ id: order.id, sourceSystem: order.source_system, externalId: order.external_id })} title={distributor?.name ?? "Distribuidor sin nombre"}
-                      status={<OrderStatusBadge status={order.status as OrderStatus} />}>
-                      <OperationProgress completed={validated} total={pallets.length} label="pallets confirmados" />
-                    </OperationCard>
+                    <div className="flex items-start gap-3">
+                      <ProgressRing completed={validated} total={pallets.length} label="pallets confirmados" />
+                      <div className="min-w-0 flex-1">
+                        <p className="code text-sm font-semibold text-[var(--ink)]">{orderDisplayCode({ id: order.id, sourceSystem: order.source_system, externalId: order.external_id })}</p>
+                        <p className="mt-0.5 break-words text-[13px] text-[var(--ink-2)]">{distributor?.name ?? "Distribuidor sin nombre"}</p>
+                      </div>
+                      <OrderStatusBadge status={order.status as OrderStatus} />
+                    </div>
+                    <div className="op-foot">
+                      <span>{pallets.length - validated} {pallets.length - validated === 1 ? "pendiente" : "pendientes"} de {pallets.length}</span>
+                      {order.estimated_dispatch_date ? <span>Despacho {formatOrderDate(order.estimated_dispatch_date)}</span> : null}
+                    </div>
                   </Link>
                 );
               })}
@@ -86,7 +94,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <div className="grid gap-4 md:grid-cols-2">
           <div className="surface group p-6 transition-colors hover:border-[var(--brand-border)]">
             <h3 className="text-lg font-semibold">Órdenes de despacho</h3>
-            <p className="mt-2 text-sm text-slate-600">
+            <p className="mt-2 text-sm text-[var(--ink-2)]">
               Gestioná, asociá pallets y confirmá los despachos de mercadería de forma rápida y ordenada.
             </p>
             <div className="mt-6">
@@ -96,7 +104,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
           <div className="surface group p-6 transition-colors hover:border-[var(--brand-border)]">
             <h3 className="text-lg font-semibold">Seguimiento de pallets</h3>
-            <p className="mt-2 text-sm text-slate-600">
+            <p className="mt-2 text-sm text-[var(--ink-2)]">
               Buscá y escaneá pallets por su código QR para consultar todo su historial de movimientos.
             </p>
             <div className="mt-6">

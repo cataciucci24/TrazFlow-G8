@@ -57,7 +57,7 @@ export function DeliveryReceiptUpload({ orderId, companyId, receipts, canAttach 
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2 id="delivery-receipt-title" className="font-semibold">Remito firmado</h2>
-        <p className="text-sm text-stone-500">Opcional. Sacá una foto o subí un PDF (hasta 10 MB). Solo lo ve tu empresa.</p>
+        <p className="text-sm text-[var(--ink-3)]">Opcional. Sacá una foto o subí un PDF (hasta 10 MB). Solo lo ve tu empresa.</p>
       </div>
       <button type="button" className="button-secondary" disabled={!canAttach || full || isPending}
         onClick={() => { setMessage(null); input.current?.click(); }}>
@@ -72,13 +72,13 @@ export function DeliveryReceiptUpload({ orderId, companyId, receipts, canAttach 
     </div>
 
     {message && <InlineAlert variant={message.ok ? "success" : "danger"}>{message.text}</InlineAlert>}
-    {full && <p className="text-sm text-stone-500">Llegaste al máximo de {DELIVERY_RECEIPTS_MAX_PER_ORDER} archivos por entrega.</p>}
+    {full && <p className="text-sm text-[var(--ink-3)]">Llegaste al máximo de {DELIVERY_RECEIPTS_MAX_PER_ORDER} archivos por entrega.</p>}
 
-    {receipts.length > 0 && <ul className="divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white px-4">
+    {receipts.length > 0 && <ul className="divide-y divide-[var(--line)] rounded-xl border border-[var(--line)] bg-white px-4">
       {receipts.map((receipt) => <li key={receipt.id} className="flex items-center gap-3 py-3">
         <Badge tone="success">{receipt.contentType === "application/pdf" ? "PDF" : "Foto"}</Badge>
         <span className="min-w-0 flex-1 truncate text-sm">{receipt.fileName}</span>
-        <span className="text-xs text-stone-500">{Math.max(1, Math.round(receipt.sizeBytes / 1024))} KB</span>
+        <span className="text-xs text-[var(--ink-3)]">{Math.max(1, Math.round(receipt.sizeBytes / 1024))} KB</span>
       </li>)}
     </ul>}
   </section>;

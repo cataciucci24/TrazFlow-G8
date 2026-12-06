@@ -24,7 +24,7 @@ const ERROR_HELP: Record<string, string> = {
 };
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div className="min-w-0"><dt className="text-stone-500">{label}</dt><dd className="break-words font-medium text-slate-950">{children}</dd></div>;
+  return <div className="min-w-0"><dt className="text-[var(--ink-3)]">{label}</dt><dd className="break-words font-medium text-[var(--ink)]">{children}</dd></div>;
 }
 
 /**
@@ -38,7 +38,7 @@ export function EventDetail({ detail, back }: { detail: IntegrationEventDetail; 
         <span aria-hidden="true">←&nbsp;</span>{back.label}
       </Link>
       <div className="flex flex-wrap items-center gap-3">
-        <h2 id="event-detail-title" className="text-base font-semibold text-slate-950">
+        <h2 id="event-detail-title" className="text-base font-semibold text-[var(--ink)]">
           {detail.kind === "sync" ? "Detalle de la sincronización" : `Reporte de despacho ${detail.order.externalId ?? ""}`}
         </h2>
         <IntegrationBadgeView badge={activityBadge(detail.kind, detail.status)} detail={ACTIVITY_STATUS_LABELS[detail.status]} />
@@ -62,8 +62,8 @@ function SyncDetail({ detail }: { detail: Extract<IntegrationEventDetail, { kind
       {detail.errorMessage ? <InlineAlert variant="danger" announce={false}>{detail.errorMessage}</InlineAlert> : null}
       {detail.errors.length > 0 ? (
         <div className="space-y-2 text-sm">
-          <h3 className="font-medium text-slate-950">{detail.errors.length} registro(s) con error</h3>
-          <ul className="space-y-1 text-stone-700">
+          <h3 className="font-medium text-[var(--ink)]">{detail.errors.length} registro(s) con error</h3>
+          <ul className="space-y-1 text-[var(--ink-2)]">
             {detail.errors.map((error, index) => (
               <li key={`${error.entity}-${error.external_id}-${index}`} className="break-words">
                 <span className="font-medium">{ERP_SYNC_ENTITY_LABELS[error.entity as ErpSyncEntity] ?? error.entity}</span>
@@ -111,8 +111,8 @@ function OutboxDetail({ detail }: { detail: Extract<IntegrationEventDetail, { ki
       {detail.status === "failed" ? <RetryEventButton eventId={detail.id} /> : null}
 
       <div className="space-y-2 text-sm">
-        <h3 className="font-medium text-slate-950">Pallets informados ({detail.lines.length})</h3>
-        <ul className="space-y-1 text-stone-700">
+        <h3 className="font-medium text-[var(--ink)]">Pallets informados ({detail.lines.length})</h3>
+        <ul className="space-y-1 text-[var(--ink-2)]">
           {detail.lines.map((line, index) => (
             <li key={`${line.palletCode}-${index}`} className="break-words">
               <span className="font-mono">{line.palletCode ?? "—"}</span> · lote <span className="font-mono">{line.lotExternalId ?? "sin lote del ERP"}</span>
@@ -125,8 +125,8 @@ function OutboxDetail({ detail }: { detail: Extract<IntegrationEventDetail, { ki
 
       {detail.retries.length > 0 ? (
         <div className="space-y-2 text-sm">
-          <h3 className="font-medium text-slate-950">Reintentos manuales</h3>
-          <ul className="space-y-1 text-stone-700">
+          <h3 className="font-medium text-[var(--ink)]">Reintentos manuales</h3>
+          <ul className="space-y-1 text-[var(--ink-2)]">
             {detail.retries.map((retry) => (
               <li key={retry.requestedAt}>
                 {formatSyncedAt(retry.requestedAt)} · {retry.requestedByName ?? "—"} · tenía {retry.previousAttempts} intento(s)

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { redirect } from "next/navigation";
 
 import { hasRole, requireUserProfile } from "@/lib/auth/session";
@@ -25,7 +26,7 @@ export default async function NewDispatchOrderPage() {
   if (!canCreateManualOrders(await isErpEnabled(profile.companyId))) {
     return (
       <div className="app-page">
-        <PageHeader title="Nueva orden de despacho" description="Las órdenes de tu empresa vienen del ERP." action={<Link href="/dashboard/orders" className="button-secondary">Volver</Link>} />
+        <PageHeader title="Nueva orden de despacho" description="Las órdenes de tu empresa vienen del ERP." action={<Link href="/dashboard/orders" className="button-secondary"><ArrowLeft aria-hidden="true" />Volver</Link>} />
         <InlineAlert announce={false}>{ERP_ORDERS_NOTICE}</InlineAlert>
       </div>
     );
@@ -49,7 +50,7 @@ export default async function NewDispatchOrderPage() {
 
   return (
     <div className="app-page">
-      <PageHeader title="Nueva orden de despacho" description="Completá los datos requeridos para registrar la orden en el sistema." action={<Link href="/dashboard/orders" className="button-secondary">Volver</Link>} />
+      <PageHeader title="Nueva orden de despacho" description="Completá los datos requeridos para registrar la orden en el sistema." action={<Link href="/dashboard/orders" className="button-secondary"><ArrowLeft aria-hidden="true" />Volver</Link>} />
 
       <div className="surface p-5 sm:p-8">
         <NewDispatchOrderForm distributors={data ?? []} pallets={pallets} />

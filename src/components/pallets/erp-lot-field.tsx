@@ -56,10 +56,10 @@ export function ErpLotField({ lots, warehouses = [], onChange }: {
       <input type="hidden" name="batchId" value={selected?.batchId ?? ""} />
       <input type="hidden" name="warehouseCode" value={selected?.warehouseCode ?? ""} />
       {buildable.length === 0 ? (
-        <p className="text-xs text-stone-500">Sincronizá con el ERP para traer los saldos, o revisá &quot;Stock según ERP&quot;.</p>
+        <p className="text-xs text-[var(--ink-3)]">Sincronizá con el ERP para traer los saldos, o revisá &quot;Stock según ERP&quot;.</p>
       ) : null}
       {selected ? (
-        <p className="text-xs text-stone-600">
+        <p className="text-xs text-[var(--ink-2)]">
           Saldo en el ERP {formatStockQuantity(selected.erpQuantity, selected.unitOfMeasure)} · armado {formatStockQuantity(selected.built, selected.unitOfMeasure)}
           {selected.dispatchedPending > 0 ? ` · despachado sin descontar ${formatStockQuantity(selected.dispatchedPending, selected.unitOfMeasure)}` : ""}
           {" · "}depósito {label(selected.warehouseCode)}

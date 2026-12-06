@@ -67,7 +67,7 @@ export function InventoryPanel({ pallets, actions, initialSearch = "" }: { palle
         <SectionHeader
           id="stock-list-title"
           title="Stock registrado"
-          action={<p role="status" className="text-sm text-stone-500">Mostrando {visiblePallets.length} de {pallets.length}</p>}
+          action={<p role="status" className="text-sm text-[var(--ink-3)]">Mostrando {visiblePallets.length} de {pallets.length}</p>}
         />
         {visiblePallets.length === 0 ? (
         <div className="surface">

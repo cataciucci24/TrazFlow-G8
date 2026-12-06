@@ -1,9 +1,9 @@
 import type { DeliveryFeedback, FeedbackTone } from "@/lib/deliveries/feedback";
 
 const STYLES: Record<FeedbackTone, { box: string; icon: string }> = {
-  success: { box: "border-emerald-200 bg-emerald-50 text-emerald-950", icon: "bg-emerald-600" },
-  warning: { box: "border-amber-200 bg-amber-50 text-amber-950", icon: "bg-amber-500" },
-  danger: { box: "border-red-200 bg-red-50 text-red-950", icon: "bg-red-600" },
+  success: { box: "border-[var(--success-line)] bg-[var(--success-soft)] text-[var(--success)]", icon: "bg-[var(--success)]" },
+  warning: { box: "border-[var(--caution-line)] bg-[var(--caution-soft)] text-[var(--caution)]", icon: "bg-[var(--caution)]" },
+  danger: { box: "border-[var(--critical-line)] bg-[var(--critical-soft)] text-[var(--critical)]", icon: "bg-[var(--critical)]" },
 };
 
 /** Resultado de un escaneo en grande: se lee de lejos (en el depósito, o proyectado en una demo). */

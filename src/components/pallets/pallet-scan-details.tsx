@@ -33,18 +33,18 @@ export function PalletScanDetails({ qrCode }: { qrCode: string }) {
       {pallet.qr_code !== qrCode && <p className="break-all">Código TrazFlow <span className="font-mono">{pallet.qr_code}</span></p>}
       {pallet.items && <ul className="space-y-1" aria-label="Contenido del pallet mixto">{pallet.items.map((item, index) => <li key={index}>{item.product_name} ({item.product_sku}) · Lote {item.batch_number} · {item.quantity ?? "—"} {item.unit_of_measure}</li>)}</ul>}
       <dl className="grid min-w-0 gap-3 sm:grid-cols-2">
-        <div className="min-w-0"><dt className="text-stone-500">Producto</dt><dd className="break-words font-medium">{pallet.product_name} ({pallet.product_sku})</dd></div>
-        <div className="min-w-0"><dt className="text-stone-500">Lote</dt><dd className="break-all font-medium">{pallet.batch_number}</dd></div>
-        <div><dt className="text-stone-500">Cantidad</dt><dd className="font-medium">{pallet.quantity === null ? "Sin cantidad registrada" : `${Number(pallet.quantity).toLocaleString("es-AR")} ${pallet.unit_of_measure}`}</dd></div>
-        <div className="min-w-0"><dt className="text-stone-500">Ubicación actual</dt><dd className="break-words font-medium">{pallet.physical_location || "Sin ubicación"}</dd></div>
+        <div className="min-w-0"><dt className="text-[var(--ink-3)]">Producto</dt><dd className="break-words font-medium">{pallet.product_name} ({pallet.product_sku})</dd></div>
+        <div className="min-w-0"><dt className="text-[var(--ink-3)]">Lote</dt><dd className="break-all font-medium">{pallet.batch_number}</dd></div>
+        <div><dt className="text-[var(--ink-3)]">Cantidad</dt><dd className="font-medium">{pallet.quantity === null ? "Sin cantidad registrada" : `${Number(pallet.quantity).toLocaleString("es-AR")} ${pallet.unit_of_measure}`}</dd></div>
+        <div className="min-w-0"><dt className="text-[var(--ink-3)]">Ubicación actual</dt><dd className="break-words font-medium">{pallet.physical_location || "Sin ubicación"}</dd></div>
       </dl>
-      <div className="border-t border-stone-200 pt-3">
+      <div className="border-t border-[var(--line)] pt-3">
         <p className="font-semibold">Última acción</p>
         {pallet.last_event_type ? <div className="mt-1 space-y-1">
           <p>{scanActionLabel(pallet.last_event_type)}</p>
           <p className="break-words">{pallet.actor_name ?? "Persona no disponible"} · {scanRoleLabel(pallet.actor_role)}</p>
           {pallet.last_event_at && <time dateTime={pallet.last_event_at}>{dateFormatter.format(new Date(pallet.last_event_at))}</time>}
-        </div> : <p className="mt-1 text-stone-500">Sin movimientos registrados</p>}
+        </div> : <p className="mt-1 text-[var(--ink-3)]">Sin movimientos registrados</p>}
       </div>
     </>}
   </section>;

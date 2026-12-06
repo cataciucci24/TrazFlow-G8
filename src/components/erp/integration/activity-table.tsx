@@ -32,30 +32,30 @@ export function ActivityTable({ rows, detailHref, emptyTitle, emptyDescription, 
         <tbody role="rowgroup">
           {rows.map((row) => (
             <tr role="row" key={`${row.kind}:${row.id}`}>
-              <td role="cell" data-label="Fecha" className="mobile-primary text-stone-700">{formatSyncedAt(row.occurredAt)}</td>
+              <td role="cell" data-label="Fecha" className="mobile-primary text-[var(--ink-2)]">{formatSyncedAt(row.occurredAt)}</td>
               <td role="cell" data-label="Tipo">
                 {activityKindLabel(row.kind)}
                 {row.triggerSource === "automatic"
-                  ? <span className="block text-xs text-stone-500">{SYNC_TRIGGER_LABELS.automatic}</span>
+                  ? <span className="block text-xs text-[var(--ink-3)]">{SYNC_TRIGGER_LABELS.automatic}</span>
                   : null}
               </td>
               <td role="cell" data-label="Estado" className="mobile-priority">
                 <IntegrationBadgeView badge={activityBadge(row.kind, row.status)} detail={ACTIVITY_STATUS_LABELS[row.status]} />
-                {row.attempts !== null ? <span className="ml-2 text-xs text-stone-500">{row.attempts} intento(s)</span> : null}
+                {row.attempts !== null ? <span className="ml-2 text-xs text-[var(--ink-3)]">{row.attempts} intento(s)</span> : null}
               </td>
-              <td role="cell" data-label="Referencia" className="font-mono text-xs text-stone-700">
+              <td role="cell" data-label="Referencia" className="font-mono text-xs text-[var(--ink-2)]">
                 {row.kind === "sync"
                   ? `Proveedor ${row.provider ?? "—"}`
                   : <>
                       {row.orderExternalId ?? "Orden sin id externo"}
-                      {row.palletCount !== null ? <span className="block font-sans text-stone-500">{row.palletCount} pallet(s)</span> : null}
-                      {row.erpReference ? <span className="block font-sans text-stone-500">Remito {row.erpReference}</span> : null}
+                      {row.palletCount !== null ? <span className="block font-sans text-[var(--ink-3)]">{row.palletCount} pallet(s)</span> : null}
+                      {row.erpReference ? <span className="block font-sans text-[var(--ink-3)]">Remito {row.erpReference}</span> : null}
                       {row.status === "sent" && row.kind === "dispatch_confirmed"
-                        ? <span className="block font-sans text-stone-500">Remito en el ERP: {row.erpDocumentStatus ? ERP_DOCUMENT_STATUS_LABELS[row.erpDocumentStatus] : "Sin consultar"}</span>
+                        ? <span className="block font-sans text-[var(--ink-3)]">Remito en el ERP: {row.erpDocumentStatus ? ERP_DOCUMENT_STATUS_LABELS[row.erpDocumentStatus] : "Sin consultar"}</span>
                         : null}
                     </>}
               </td>
-              <td role="cell" data-label="Error" className="mobile-wide max-w-80 text-sm text-stone-600">
+              <td role="cell" data-label="Error" className="mobile-wide max-w-80 text-sm text-[var(--ink-2)]">
                 {row.errorMessage
                   ? <>{row.errorCode ? <span className="font-mono text-xs">[{row.errorCode}] </span> : null}{row.errorMessage}</>
                   : row.errorCount > 0 ? `${row.errorCount} registro(s) con error` : "—"}

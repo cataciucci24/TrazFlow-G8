@@ -46,7 +46,7 @@ export function LotField({
           {matchingLots.map((lot) => <option key={lot} value={lot}>{lot}</option>)}
         </select>
       </label>
-      {matchingLots.length === 0 ? <p className="text-xs text-stone-500">Creá primero un lote para este producto desde la sección Lotes.</p> : <input type="hidden" name="batchNumber" value={selectedLot} />}
+      {matchingLots.length === 0 ? <p className="text-xs text-[var(--ink-3)]">Creá primero un lote para este producto desde la sección Lotes.</p> : <input type="hidden" name="batchNumber" value={selectedLot} />}
     </div>
   );
 }

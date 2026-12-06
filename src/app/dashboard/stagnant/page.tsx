@@ -69,9 +69,9 @@ export default async function StagnantInventoryPage({
       <PageHeader eyebrow="Decisiones de inventario" title="Mercadería inmovilizada" description="Detectá pallets sin actividad reciente para decidir su redistribución o comercialización." action={<Link href="/dashboard/traceability" className="button-secondary">Ver trazabilidad</Link>} />
 
       <section className="grid gap-4 sm:grid-cols-3">
-        <SummaryCard label="PALLETS INMOVILIZADOS" value={String(visiblePallets.length)} />
-        <SummaryCard label="CANTIDAD INVOLUCRADA" value={totalQuantityLabel} />
-        <SummaryCard label="UMBRAL ACTUAL" value={`${thresholdDays} días`} />
+        <SummaryCard label="Pallets inmovilizados" value={String(visiblePallets.length)} />
+        <SummaryCard label="Cantidad involucrada" value={totalQuantityLabel} />
+        <SummaryCard label="Umbral actual" value={`${thresholdDays} días`} />
       </section>
 
       {erpStock
@@ -84,7 +84,7 @@ export default async function StagnantInventoryPage({
           <div>
             <SectionHeader title="Pallets para revisar" description="Se toma como actividad la fecha del último movimiento o el alta del pallet." />
           </div>
-          <nav className="filter-group" aria-label="Elegir umbral de inmovilidad">
+          <nav className="seg" aria-label="Elegir umbral de inmovilidad">
             {THRESHOLDS.map((days) => (
               <FilterLink key={days} days={days} status={selectedStatus} active={days === thresholdDays}>
                 {days} días
@@ -93,7 +93,7 @@ export default async function StagnantInventoryPage({
           </nav>
         </div>
 
-        <nav className="filter-group" aria-label="Filtrar mercadería por estado">
+        <nav className="seg w-fit" aria-label="Filtrar mercadería por estado">
           {STATUS_FILTERS.map((filter) => (
             <FilterLink key={filter.value} days={thresholdDays} status={filter.value} active={filter.value === selectedStatus}>
               {filter.label}
@@ -108,15 +108,15 @@ export default async function StagnantInventoryPage({
         /></div> : <TableShell label="Pallets inmovilizados">
           <table className="data-table min-w-[640px]">
             <thead><tr><th scope="col">Pallet</th><th scope="col">Mercadería</th><th scope="col" className="table-secondary-column">Lote</th><th scope="col">Estado</th><th scope="col">Ubicación</th><th scope="col" className="text-right">Sin movimiento</th></tr></thead>
-            <tbody className="divide-y divide-stone-200">
+            <tbody className="divide-y divide-[var(--line)]">
               {visiblePallets.map((pallet) => (
                 <tr key={pallet.id}>
-                  <td><Link href={`/dashboard/traceability?qr=${encodeURIComponent(pallet.qrCode)}`} className="table-action font-mono">{pallet.qrCode}</Link></td>
-                  <td>{pallet.contents && pallet.contents.length > 1 ? <PalletContentList items={pallet.contents} /> : <><p className="font-semibold">{pallet.productName}</p><p className="text-xs text-stone-500">SKU {pallet.productSku}<span className="md:hidden"> · Lote {pallet.batchNumber}</span> · {pallet.quantity !== null ? `${NUMBER_FORMATTER.format(pallet.quantity)} ${pallet.unitOfMeasure}` : "cantidad sin definir"}</p></>}</td>
-                  <td className="table-secondary-column font-mono text-stone-600">{pallet.batchNumber}</td>
+                  <td><Link href={`/dashboard/traceability?qr=${encodeURIComponent(pallet.qrCode)}`} className="table-action code">{pallet.qrCode}</Link></td>
+                  <td>{pallet.contents && pallet.contents.length > 1 ? <PalletContentList items={pallet.contents} /> : <><p className="font-semibold">{pallet.productName}</p><p className="text-xs text-[var(--ink-3)]">SKU {pallet.productSku}<span className="md:hidden"> · Lote {pallet.batchNumber}</span> · {pallet.quantity !== null ? `${NUMBER_FORMATTER.format(pallet.quantity)} ${pallet.unitOfMeasure}` : "cantidad sin definir"}</p></>}</td>
+                  <td className="table-secondary-column font-mono text-[var(--ink-2)]">{pallet.batchNumber}</td>
                   <td><PalletStatusBadge status={pallet.status} /></td>
-                  <td className="text-stone-500">{pallet.currentLocation ?? "Sin ubicación"}</td>
-                  <td className="text-right"><span className="font-bold text-red-700">{pallet.daysWithoutMovement} días</span><p className="text-xs text-stone-500">{pallet.lastMovementAt ? "desde último movimiento" : "desde alta"}</p></td>
+                  <td className="text-[var(--ink-3)]">{pallet.currentLocation ?? "Sin ubicación"}</td>
+                  <td className="text-right"><span className="num font-semibold text-[var(--critical)]">{pallet.daysWithoutMovement} días</span><p className="text-xs text-[var(--ink-3)]">{pallet.lastMovementAt ? "desde último movimiento" : "desde alta"}</p></td>
                 </tr>
               ))}
             </tbody>
@@ -131,5 +131,5 @@ function FilterLink({ days, status, active, children }: { days: number; status: 
   const query = new URLSearchParams();
   query.set("days", String(days));
   if (status !== "all") query.set("status", status);
-  return <Link href={`/dashboard/stagnant?${query.toString()}`} aria-current={active ? "true" : undefined} className={`filter-chip ${active ? "filter-chip-active" : ""}`}>{children}</Link>;
+  return <Link href={`/dashboard/stagnant?${query.toString()}`} aria-current={active ? "page" : undefined} className="seg-item">{children}</Link>;
 }

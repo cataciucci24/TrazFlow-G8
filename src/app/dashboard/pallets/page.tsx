@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PackagePlus } from "lucide-react";
 import { ExternalPalletCodeForm } from "@/components/pallets/external-pallet-code-form";
 import { ReturnPalletForm } from "@/components/pallets/return-pallet-form";
 import type { Metadata } from "next";
@@ -17,7 +18,8 @@ import { getLatestErpSyncRun } from "@/lib/erp-sync/queries";
 import { getCompanyLots, getCompanyPallets, getCompanyProducts } from "@/lib/pallets/queries";
 import type { ProductBatch } from "@/lib/types";
 import { getWarehouses } from "@/lib/warehouses/queries";
-import { InlineAlert, PageHeader } from "@/components/ui/design-system";
+import { PageHeader } from "@/components/ui/design-system";
+import { DismissibleNotice } from "@/components/ui/dismissible-notice";
 
 export const metadata: Metadata = { title: "Pallets | TrazFlow" };
 
@@ -40,12 +42,12 @@ export default async function PalletsPage() {
   return <div className="app-page">
     <PageHeader title="Pallets"
       description={erpEnabled ? "Armá los pallets físicos contra los lotes del ERP y seguí su estado." : "Consultá, registrá y realizá el seguimiento de tus pallets."}
-      action={<div className="flex flex-wrap gap-2"><ExternalPalletCodeForm pallets={pallets.map(({ id, qrCode, productName }) => ({ id, qrCode, productName }))} /><ReturnPalletForm /><Link href="/dashboard/pallets/armar" className="button-secondary">Armar pallet mixto</Link><NewPalletForm existingBatches={existingBatches} existingProducts={products} erpLots={erpLots} warehouses={warehouses} /></div>} />
+      action={<div className="flex flex-wrap gap-2"><ExternalPalletCodeForm pallets={pallets.map(({ id, qrCode, productName }) => ({ id, qrCode, productName }))} /><ReturnPalletForm /><Link href="/dashboard/pallets/armar" className="button-secondary"><PackagePlus aria-hidden="true" />Armar pallet mixto</Link><NewPalletForm existingBatches={existingBatches} existingProducts={products} erpLots={erpLots} warehouses={warehouses} /></div>} />
     {erpEnabled ? <>
       <ErpSyncPanel lastRun={lastRun} warehouses={warehouses} />
-      <InlineAlert variant="info" announce={false}>
+      <DismissibleNotice label="Cerrar aviso sobre pallets del ERP">
         El ERP informa cuánto hay de cada lote; los pallets los armás acá con su cantidad real, sin superar ese saldo. Los marcados &quot;Heredado de saldo ERP&quot; son de antes y no se editan.
-      </InlineAlert>
+      </DismissibleNotice>
     </> : null}
     {erpEnabled && erpLots ? <ErpStockTable rows={erpLots} expiringDays={thresholds?.criticalDays ?? 30} /> : null}
     {erpEnabled && erpLots ? <ErpStockEntryForm rows={erpLots} /> : null}

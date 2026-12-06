@@ -16,7 +16,7 @@ export function LotSearch({ defaultLot, lotNumbers }: LotSearchProps) {
       <div className="flex-1 space-y-2">
         <label
           htmlFor="traceability-lote"
-          className="block text-sm font-semibold tracking-wide text-stone-600"
+          className="block text-sm font-semibold tracking-wide text-[var(--ink-2)]"
         >
           Número de lote
         </label>

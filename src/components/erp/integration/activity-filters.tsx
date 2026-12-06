@@ -13,9 +13,9 @@ import {
 export function ActiveFiltersTag({ filters }: { filters: IntegrationFilters }) {
   return (
     <Link href={integrationTabHref("actividad")}
-      className="inline-flex min-h-9 items-center gap-2 rounded-full border border-stone-300 bg-white px-3 text-sm font-semibold text-slate-800 hover:border-stone-500">
+      className="inline-flex min-h-9 items-center gap-2 rounded-full border border-[var(--line-strong)] bg-white px-3 text-sm font-semibold text-[var(--ink)] hover:border-[var(--ink-3)]">
       {describeActivityFilters(filters).join(" · ")}
-      <span aria-hidden="true" className="text-base leading-none text-stone-500">×</span>
+      <span aria-hidden="true" className="text-base leading-none text-[var(--ink-3)]">×</span>
       <span className="sr-only">Quitar filtros</span>
     </Link>
   );

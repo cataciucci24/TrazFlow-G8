@@ -5,7 +5,9 @@ import { useMemo, useState } from "react";
 import { LotsTable } from "@/components/traceability/lots-table";
 import { classifyExpiration } from "@/lib/expiration/thresholds";
 import type { ExpirationThresholds, Lot, Pallet } from "@/lib/types";
-import { EmptyState, FilterPanel, SectionHeader } from "@/components/ui/design-system";
+import { Search } from "lucide-react";
+import { EmptyState, SectionHeader } from "@/components/ui/design-system";
+import { FilterDisclosure } from "@/components/ui/filter-disclosure";
 
 const DAY = 86_400_000;
 
@@ -39,23 +41,28 @@ export function LotTrackingPanel({ lots, pallets, thresholds }: { lots: Lot[]; p
   }
 
   return (
-    <section className="space-y-10" aria-label="Seguimiento de lotes">
-      <FilterPanel label="Filtros de lotes" onClear={hasFilters ? clearFilters : undefined}>
-        <label className="form-label">Buscar
-          <input value={search} onChange={(event) => setSearch(event.target.value)} type="search" placeholder="Número de lote, producto o SKU" className="form-control mt-2" />
-        </label>
+    <section className="section-stack" aria-label="Seguimiento de lotes">
+      <div className="list-toolbar" role="search" aria-label="Filtros de lotes">
+        <div className="list-toolbar-search">
+          <Search aria-hidden="true" className="list-toolbar-search-icon" />
+          <input value={search} onChange={(event) => setSearch(event.target.value)} type="search" aria-label="Buscar"
+            placeholder="Número de lote, producto o SKU" className="list-toolbar-input" />
+        </div>
+        <FilterDisclosure activeCount={(expiration ? 1 : 0) + (status ? 1 : 0)}>
         <label className="form-label">Vencimiento
-          <select value={expiration} onChange={(event) => setExpiration(event.target.value)} className="form-control mt-2"><option value="">Todos los vencimientos</option><option value="critical">Hasta {thresholds.criticalDays} días</option><option value="warning">{thresholds.criticalDays + 1} a {thresholds.cautionDays} días</option><option value="upcoming">{thresholds.cautionDays + 1} a {thresholds.upcomingDays} días</option><option value="later">Más de {thresholds.upcomingDays} días</option><option value="none">Sin fecha</option></select>
+          <select value={expiration} onChange={(event) => setExpiration(event.target.value)} className="form-control mt-1.5"><option value="">Todos los vencimientos</option><option value="critical">Hasta {thresholds.criticalDays} días</option><option value="warning">{thresholds.criticalDays + 1} a {thresholds.cautionDays} días</option><option value="upcoming">{thresholds.cautionDays + 1} a {thresholds.upcomingDays} días</option><option value="later">Más de {thresholds.upcomingDays} días</option><option value="none">Sin fecha</option></select>
         </label>
         <label className="form-label">Estado
-          <select value={status} onChange={(event) => setStatus(event.target.value)} className="form-control mt-2"><option value="">Todos los lotes</option><option value="with_pallets">Con pallets</option><option value="without_pallets">Sin pallets</option></select>
+          <select value={status} onChange={(event) => setStatus(event.target.value)} className="form-control mt-1.5"><option value="">Todos los lotes</option><option value="with_pallets">Con pallets</option><option value="without_pallets">Sin pallets</option></select>
         </label>
-      </FilterPanel>
+        {hasFilters ? <div className="list-toolbar-actions"><button type="button" onClick={clearFilters} className="button-secondary">Limpiar filtros</button></div> : null}
+        </FilterDisclosure>
+      </div>
 
       <div className="section-stack">
         <SectionHeader
           title="Lotes registrados"
-          action={<p role="status" className="text-sm text-stone-500">Mostrando {visibleLots.length} de {lots.length}</p>}
+          action={<p role="status" className="list-count">Mostrando {visibleLots.length} de {lots.length}</p>}
         />
         {visibleLots.length === 0 ? <div className="surface"><EmptyState
           title={lots.length === 0 ? "Todavía no hay lotes" : "Sin resultados para estos filtros"}

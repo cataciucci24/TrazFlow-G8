@@ -22,7 +22,7 @@ export async function DriverAssignmentForm({
         </select>
       </label>
       <button type="submit" className="button-primary">{currentDriverId ? "Reasignar" : "Asignar"}</button>
-      {currentDriverName && <span className="text-sm text-stone-500 sm:pb-2">Actual: {currentDriverName}</span>}
+      {currentDriverName && <span className="text-sm text-[var(--ink-3)] sm:pb-2">Actual: {currentDriverName}</span>}
     </form>
   );
 }

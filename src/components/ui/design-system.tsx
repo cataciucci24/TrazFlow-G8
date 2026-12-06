@@ -138,6 +138,23 @@ export function OperationCard({ code, title, status, children }: {
   </>;
 }
 
+/** Anillo de avance (rediseño): completados sobre el total, con el número en el centro. */
+export function ProgressRing({ completed, total, label, size = 46 }: { completed: number; total: number; label: string; size?: number }) {
+  const ratio = total ? Math.min(1, completed / total) : 0;
+  const radius = 15.5;
+  const circumference = 2 * Math.PI * radius;
+  return (
+    <span className="progress-ring" style={{ width: size, height: size }} role="img" aria-label={`${completed} de ${total} ${label}`}>
+      <svg viewBox="0 0 36 36" aria-hidden="true">
+        <circle cx="18" cy="18" r={radius} className="progress-ring-track" />
+        <circle cx="18" cy="18" r={radius} className={`progress-ring-fill ${ratio === 1 ? "progress-ring-done" : ""}`}
+          strokeDasharray={circumference} strokeDashoffset={circumference * (1 - ratio)} />
+      </svg>
+      <span className="progress-ring-text" aria-hidden="true">{completed}<small>/{total}</small></span>
+    </span>
+  );
+}
+
 /** Same progress semantics and appearance for dispatch validation and delivery. */
 export function OperationProgress({ completed, total, label }: { completed: number; total: number; label: string }) {
   return <div className="operation-progress">

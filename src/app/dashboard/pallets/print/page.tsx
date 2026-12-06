@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { redirect } from "next/navigation";
 
 import { PalletLabelSheet } from "@/components/pallets/pallet-label-sheet";
@@ -17,7 +18,7 @@ export default async function PrintPalletLabelsPage({ searchParams }: { searchPa
   const ids = parsePalletSelection(rawIds);
   const pallets = ids.length ? await getCompanyPalletsByIds(profile.companyId, ids) : [];
   return <div className="print-root app-page">
-    <div className="no-print"><PageHeader title="Imprimir etiquetas" description="El QR y el código legible usan exactamente el identificador persistido del pallet." action={<Link href="/dashboard/pallets" className="button-secondary">Volver</Link>} /></div>
+    <div className="no-print"><PageHeader title="Imprimir etiquetas" description="El QR y el código legible usan exactamente el identificador persistido del pallet." action={<Link href="/dashboard/pallets" className="button-secondary"><ArrowLeft aria-hidden="true" />Volver</Link>} /></div>
     {pallets.length === 0 ? <div className="no-print surface"><EmptyState title="No hay etiquetas válidas" description="Seleccioná pallets de tu empresa desde el listado." /></div> : <PalletLabelSheet pallets={pallets} />}
   </div>;
 }

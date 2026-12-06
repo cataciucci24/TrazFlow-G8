@@ -29,7 +29,7 @@ export function PaymentsTable({ available, payments }: { available: boolean; pay
             <td role="cell" data-label="Factura" className="mobile-actions">
               {hasInvoice(payment)
                 ? <a href={`/dashboard/account/payments/${payment.id}/invoice`} download className="underline" aria-label={`Descargar factura ${payment.invoiceNumber}`}>Descargar</a>
-                : <span className="text-stone-500">No disponible</span>}
+                : <span className="text-[var(--ink-3)]">No disponible</span>}
             </td>
           </tr>;
         })}

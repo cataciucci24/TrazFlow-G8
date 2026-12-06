@@ -35,12 +35,12 @@ export function ErpStockTable({ rows, expiringDays }: { rows: ErpStockRow[]; exp
               return <tr role="row" key={`${row.batchId}:${row.warehouseCode}`}>
                 <td role="cell" data-label="Producto" className="mobile-primary">
                   <span className="font-semibold">{row.productName}</span>
-                  <span className="block font-mono text-xs text-stone-500">{row.productSku}</span>
+                  <span className="block font-mono text-xs text-[var(--ink-3)]">{row.productSku}</span>
                 </td>
                 <td role="cell" data-label="Lote" className="font-mono text-sm">{row.batchNumber}</td>
                 <td role="cell" data-label="Depósito" className="font-mono text-sm">{row.warehouseCode}</td>
                 <td role="cell" data-label="Saldo ERP" className="text-right">{formatStockQuantity(row.erpQuantity, row.unitOfMeasure)}</td>
-                <td role="cell" data-label="Disponible para armar" className="text-right text-stone-600">{formatStockQuantity(row.available, row.unitOfMeasure)}</td>
+                <td role="cell" data-label="Disponible para armar" className="text-right text-[var(--ink-2)]">{formatStockQuantity(row.available, row.unitOfMeasure)}</td>
                 <td role="cell" data-label="Vencimiento" className="mobile-priority">
                   {row.expirationDate ? <span className="mr-2 text-sm">{formatDate(row.expirationDate)}</span> : null}
                   <ExpirationBadge status={expiration.status} days={expiration.days} />
@@ -56,7 +56,7 @@ export function ErpStockTable({ rows, expiringDays }: { rows: ErpStockRow[]; exp
 function ExpirationBadge({ status, days }: { status: ReturnType<typeof erpLotExpiration>["status"]; days: number | null }) {
   if (status === "expired") return <Badge tone="danger">Vencido</Badge>;
   if (status === "expiring") return <Badge tone="warning">{days === 0 ? "Vence hoy" : `Vence en ${days} día${days === 1 ? "" : "s"}`}</Badge>;
-  if (status === "none") return <span className="text-sm text-stone-500">Sin vencimiento</span>;
+  if (status === "none") return <span className="text-sm text-[var(--ink-3)]">Sin vencimiento</span>;
   return null;
 }
 

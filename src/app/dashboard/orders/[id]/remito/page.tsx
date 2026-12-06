@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { redirect } from "next/navigation";
 
 import { DispatchNoteView } from "@/components/dispatch-notes/dispatch-note-view";
@@ -26,7 +27,7 @@ export default async function DispatchNotePage({ params }: { params: Promise<{ i
         description="Constancia de lo despachado en esta orden."
         action={<div className="no-print flex flex-wrap gap-2">
           {note && <PrintDispatchNoteButton />}
-          <Link href={isDriver ? `/dashboard/deliveries/${id}` : `/dashboard/orders/${id}`} className="button-secondary">{isDriver ? "Ir a confirmar la entrega" : "Volver a la orden"}</Link>
+          <Link href={isDriver ? `/dashboard/deliveries/${id}` : `/dashboard/orders/${id}`} className="button-secondary"><ArrowLeft aria-hidden="true" />{isDriver ? "Ir a confirmar la entrega" : "Volver a la orden"}</Link>
         </div>}
       />
       {note ? <DispatchNoteView note={note} /> : (

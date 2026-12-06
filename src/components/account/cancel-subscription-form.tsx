@@ -8,7 +8,7 @@ export function CancelSubscriptionForm({ accessUntilLabel }: { accessUntilLabel:
   const [state, action, pending] = useActionState(cancelSubscription, { error: null });
   const [confirmed, setConfirmed] = useState(false);
   return <form action={action} className="section-stack">
-    <label className="flex items-start gap-3 text-sm text-stone-700">
+    <label className="flex items-start gap-3 text-sm text-[var(--ink-2)]">
       <input type="checkbox" name="confirmed" required checked={confirmed} onChange={event => setConfirmed(event.target.checked)} className="mt-1 size-4 shrink-0" />
       <span>Entiendo que no se cobrará el próximo período, que mi empresa podrá usar TrazFlow hasta el {accessUntilLabel} inclusive y que después se cortará el acceso de todos sus usuarios.</span>
     </label>

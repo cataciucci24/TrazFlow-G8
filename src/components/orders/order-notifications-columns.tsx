@@ -29,7 +29,7 @@ function NotificationList({ items, empty }: { items: OrderNotification[]; empty:
 
 /**
  * Notificaciones de la orden en dos columnas (rediseño): despacho y recepción. Los eventos de otro tipo, si los hay,
- * van abajo para no perderlos. Mismos datos que OrderNotificationsPanel (visibles por rol vía RLS).
+ * van abajo para no perderlos. Visibles por rol vía RLS.
  */
 export function OrderNotificationsColumns({ notifications }: { notifications: OrderNotification[] }) {
   const dispatch = notifications.filter((item) => notificationKind(item.eventType) === "dispatch");

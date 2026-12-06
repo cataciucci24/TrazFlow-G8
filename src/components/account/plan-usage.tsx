@@ -7,19 +7,19 @@ export function UsageSummary({ result }: { result: PlanUsageResult }) {
   const { usage } = result;
   return <div className="space-y-4 text-sm">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h3 className="font-semibold text-stone-800">Consumo actual</h3>
-      <span className="text-xs text-stone-500">{usage.monthStart.slice(0, 7)} · Argentina</span>
+      <h3 className="font-semibold text-[var(--ink)]">Consumo actual</h3>
+      <span className="text-xs text-[var(--ink-3)]">{usage.monthStart.slice(0, 7)} · Argentina</span>
     </div>
     <dl className="grid grid-cols-2 gap-4">
       <div>
-        <dt className="text-xs text-stone-500">Operadores activos</dt>
-        <dd className="mt-1 text-2xl font-semibold tracking-tight text-stone-950">{usage.operators.toLocaleString("es-AR")}</dd>
-        <dd className="mt-1 text-xs text-stone-500">Depósito y chofer</dd>
+        <dt className="text-xs text-[var(--ink-3)]">Operadores activos</dt>
+        <dd className="mt-1 text-2xl font-semibold tracking-tight text-[var(--ink)]">{usage.operators.toLocaleString("es-AR")}</dd>
+        <dd className="mt-1 text-xs text-[var(--ink-3)]">Depósito y chofer</dd>
       </div>
       <div>
-        <dt className="text-xs text-stone-500">Pallets del mes</dt>
-        <dd className="mt-1 text-2xl font-semibold tracking-tight text-stone-950">{!usage.palletsComplete ? <span className="mr-1 text-xs font-normal tracking-normal text-stone-500">al menos</span> : null}{usage.pallets.toLocaleString("es-AR")}</dd>
-        <dd className="mt-1 text-xs text-stone-500">Incluye eliminados desde el inicio del registro</dd>
+        <dt className="text-xs text-[var(--ink-3)]">Pallets del mes</dt>
+        <dd className="mt-1 text-2xl font-semibold tracking-tight text-[var(--ink)]">{!usage.palletsComplete ? <span className="mr-1 text-xs font-normal tracking-normal text-[var(--ink-3)]">al menos</span> : null}{usage.pallets.toLocaleString("es-AR")}</dd>
+        <dd className="mt-1 text-xs text-[var(--ink-3)]">Incluye eliminados desde el inicio del registro</dd>
       </div>
     </dl>
     {!usage.palletsComplete ? <InlineAlert variant="warning" announce={false}>

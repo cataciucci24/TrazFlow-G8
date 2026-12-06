@@ -84,14 +84,14 @@ export function LogisticsOverview({ expirationAlerts, stockData }: {
               <Badge tone={cautionCount > 0 ? "warning" : "neutral"}>{cautionCount} de precaución</Badge>
               <Badge tone={upcomingCount > 0 ? "info" : "neutral"}>{upcomingCount} próximas</Badge>
             </div>
-            <ol className="mt-4 divide-y divide-stone-200">
+            <ol className="mt-4 divide-y divide-[var(--line)]">
               {attention.slice(0, ATTENTION_LIMIT).map((alert) => (
                 <li key={alert.id} className="flex min-w-0 flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0 space-y-2">
                     <div className="flex flex-wrap gap-2"><StatusBadge status={alert.status} /><AlertTypeBadge type={alert.type} /></div>
-                    <p className="font-semibold text-stone-950">{alert.title}</p>
-                    <p className="text-sm text-stone-600">{alert.location} · {alert.identification}</p>
-                    <p className="text-sm text-stone-600">{alert.detail}</p>
+                    <p className="font-semibold text-[var(--ink)]">{alert.title}</p>
+                    <p className="text-sm text-[var(--ink-2)]">{alert.location} · {alert.identification}</p>
+                    <p className="text-sm text-[var(--ink-2)]">{alert.detail}</p>
                   </div>
                   <Link href={alert.href} className="button-secondary shrink-0 self-start sm:self-center"
                     aria-label={`${alert.action}: ${alert.title}, ${alert.location}, ${alert.identification}`}>
@@ -100,7 +100,7 @@ export function LogisticsOverview({ expirationAlerts, stockData }: {
                 </li>
               ))}
             </ol>
-            <p className="mt-3 text-sm text-stone-500">Mostrando {Math.min(attention.length, ATTENTION_LIMIT)} de {attention.length} alertas. El detalle completo está en Alertas.</p>
+            <p className="mt-3 text-sm text-[var(--ink-3)]">Mostrando {Math.min(attention.length, ATTENTION_LIMIT)} de {attention.length} alertas. El detalle completo está en Alertas.</p>
           </div>
         )}
       </section>
@@ -112,7 +112,7 @@ export function LogisticsOverview({ expirationAlerts, stockData }: {
           <div className="grid gap-6 md:grid-cols-2">
             <div className="min-w-0 space-y-3">
               <h3 className="font-semibold">Envíos y disponibilidad</h3>
-              <p className="text-sm text-stone-500">Consultá el estado de los despachos y dónde está la mercadería.</p>
+              <p className="text-sm text-[var(--ink-3)]">Consultá el estado de los despachos y dónde está la mercadería.</p>
               <div className="mobile-button-group flex flex-wrap gap-2">
                 <Link href="/dashboard/orders" className="button-secondary">Revisar órdenes</Link>
                 <Link href="/dashboard/pallets" className="button-secondary">Consultar pallets</Link>
@@ -121,14 +121,14 @@ export function LogisticsOverview({ expirationAlerts, stockData }: {
             </div>
             <div className="min-w-0 space-y-3">
               <h3 className="font-semibold">Planificar la mercadería</h3>
-              <p className="text-sm text-stone-500">Revisá lotes y mercadería sin movimiento para evaluar prioridades.</p>
+              <p className="text-sm text-[var(--ink-3)]">Revisá lotes y mercadería sin movimiento para evaluar prioridades.</p>
               <div className="mobile-button-group flex flex-wrap gap-2">
                 <Link href="/dashboard/lots" className="button-secondary">Revisar lotes</Link>
                 <Link href="/dashboard/stagnant" className="button-secondary">Detectar inmovilizaciones</Link>
               </div>
             </div>
           </div>
-          <div className="mt-6 min-w-0 space-y-3 border-t border-stone-200 pt-6">
+          <div className="mt-6 min-w-0 space-y-3 border-t border-[var(--line)] pt-6">
             <h3 className="font-semibold">Consultar el recorrido de un pallet</h3>
             <TraceabilitySearch defaultQr="" palletCodes={[]} />
           </div>

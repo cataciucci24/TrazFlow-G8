@@ -13,7 +13,7 @@ export function RegistrationFields({ companies, companyId, role, onCompanyChange
   return (
     <>
       <div>
-        <label htmlFor="company" className="block text-sm font-semibold text-stone-600">Empresa</label>
+        <label htmlFor="company" className="block text-sm font-semibold text-[var(--ink-2)]">Empresa</label>
         <select id="company" name={onCompanyChange ? undefined : "companyId"} required
           {...(onCompanyChange ? { value: companyId, onChange: onCompanyChange } : { defaultValue: companyId })}
           className="form-control mt-1">
@@ -22,7 +22,7 @@ export function RegistrationFields({ companies, companyId, role, onCompanyChange
         </select>
       </div>
       <div>
-        <label htmlFor="role" className="block text-sm font-semibold text-stone-600">Rol que solicitás</label>
+        <label htmlFor="role" className="block text-sm font-semibold text-[var(--ink-2)]">Rol que solicitás</label>
         <select id="role" name={onRoleChange ? undefined : "role"} required
           {...(onRoleChange ? { value: role, onChange: onRoleChange } : { defaultValue: role })}
           className="form-control mt-1">

@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { EventTimeline } from "@/components/traceability/event-timeline";
 import { TimelineExportActions } from "@/components/traceability/timeline-export";
-import { EmptyState, PalletStatusBadge, SectionHeader } from "@/components/ui/design-system";
+import { EmptyState, Facts, Panel, PalletStatusBadge, SectionHeader } from "@/components/ui/design-system";
 import type { TimelineEntry } from "@/lib/traceability/timeline";
 import type { LotTraceability as LotTraceabilityData } from "@/lib/traceability/types";
 
@@ -20,28 +20,17 @@ type LotTraceabilityProps = {
  */
 export function LotTraceability({ lots, timelines }: LotTraceabilityProps) {
   return (
-    <div className="print-root list-content space-y-8">
+    <div className="print-root list-content section-stack">
       {lots.map((lot) => (
-        <div key={lot.batchId} className="list-content space-y-6">
-          <section className="section-stack">
-            <SectionHeader title={`Lote ${lot.batchNumber}`} description="Identificación, vencimiento y pallets asociados." />
-            <dl className="surface grid gap-5 p-6 text-sm sm:grid-cols-2">
-              <div>
-                <dt className="text-slate-500">Producto</dt><dd className="font-semibold text-slate-950">{lot.productName}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-500">SKU</dt><dd className="font-mono font-semibold text-slate-950">{lot.productSku}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-500">Vencimiento</dt><dd className="font-semibold text-slate-950">
-                  {lot.expirationDate ? DATE_FORMATTER.format(new Date(`${lot.expirationDate}T00:00:00Z`)) : "Sin definir"}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-slate-500">Pallets asociados</dt><dd className="font-semibold text-slate-950">{lot.pallets.length}</dd>
-              </div>
-            </dl>
-          </section>
+        <div key={lot.batchId} className="list-content section-stack">
+          <Panel title={`Lote ${lot.batchNumber}`} description="Identificación, vencimiento y pallets asociados.">
+            <Facts items={[
+              { label: "Producto", value: lot.productName },
+              { label: "SKU", value: <span className="code">{lot.productSku}</span> },
+              { label: "Vencimiento", value: lot.expirationDate ? DATE_FORMATTER.format(new Date(`${lot.expirationDate}T00:00:00Z`)) : "Sin definir" },
+              { label: "Pallets asociados", value: lot.pallets.length },
+            ]} />
+          </Panel>
 
           {lot.pallets.length === 0 ? (
             <div className="surface"><EmptyState title="Lote sin pallets" description="Los pallets registrados para este lote aparecerán acá con su recorrido." /></div>
@@ -49,14 +38,14 @@ export function LotTraceability({ lots, timelines }: LotTraceabilityProps) {
             <>
               <section className="section-stack">
                 <SectionHeader title="Pallets del lote" description="Estado y ubicación actual de cada pallet." />
-                <ul className="surface divide-y divide-stone-200 text-sm">
+                <ul className="panel divide-y divide-[var(--line)] text-[13px]">
                   {lot.pallets.map(({ pallet }) => (
-                    <li key={pallet.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
-                      <Link href={`/dashboard/traceability?qr=${encodeURIComponent(pallet.qrCode)}`} className="table-action min-w-0 break-all font-mono">
+                    <li key={pallet.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2">
+                      <Link href={`/dashboard/traceability?qr=${encodeURIComponent(pallet.qrCode)}`} className="table-action code min-w-0 break-all">
                         {pallet.qrCode}
                       </Link>
                       <div className="flex flex-wrap items-center gap-3">
-                        <span className="text-slate-600">{pallet.currentLocation ?? "Sin ubicación registrada"}</span>
+                        <span className="text-[var(--ink-2)]">{pallet.currentLocation ?? "Sin ubicación registrada"}</span>
                         <PalletStatusBadge status={pallet.status} />
                       </div>
                     </li>

@@ -71,7 +71,7 @@ export function StockImportPanel() {
     <section className="surface section-stack p-5 sm:p-6" aria-labelledby="import-file-title">
       <SectionHeader id="import-file-title" title="Archivo" description={`Columnas: ${IMPORT_COLUMNS.map(column => column.header).join(", ")}. Hasta 5.000 filas, en .xlsx o .csv.`}
         action={<a href="/dashboard/inventory/import/template" download className="button-secondary">Descargar plantilla</a>} />
-      <label className="block text-sm font-medium text-stone-700">Planilla
+      <label className="block text-sm font-medium text-[var(--ink-2)]">Planilla
         <input type="file" accept=".xlsx,.csv" disabled={pending} className="form-control mt-2"
           onChange={event => choose(event.target.files?.[0] ?? null)} />
       </label>
@@ -91,9 +91,9 @@ export function StockImportPanel() {
       <section className="surface section-stack p-5 sm:p-6" aria-labelledby="import-preview-title">
         <SectionHeader id="import-preview-title" title="Vista previa" description={preview.fileName} />
         <dl className="flex flex-wrap gap-x-8 gap-y-3 text-sm">
-          <div><dt className="text-stone-500">Filas leídas</dt><dd className="mt-1 text-xl font-bold">{preview.total}</dd></div>
-          <div><dt className="text-stone-500">Entran</dt><dd className="mt-1 text-xl font-bold">{preview.validCount}</dd></div>
-          <div><dt className="text-stone-500">Con errores</dt><dd className="mt-1 text-xl font-bold">{preview.errors.length}</dd></div>
+          <div><dt className="text-[var(--ink-3)]">Filas leídas</dt><dd className="mt-1 text-xl font-bold">{preview.total}</dd></div>
+          <div><dt className="text-[var(--ink-3)]">Entran</dt><dd className="mt-1 text-xl font-bold">{preview.validCount}</dd></div>
+          <div><dt className="text-[var(--ink-3)]">Con errores</dt><dd className="mt-1 text-xl font-bold">{preview.errors.length}</dd></div>
         </dl>
         {preview.sample.length ? <TableShell label="Primeras filas que entran" mobileLayout="rows">
           <table role="table" aria-label="Primeras filas que entran" className="data-table min-w-[720px]">

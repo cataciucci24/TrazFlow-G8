@@ -14,7 +14,7 @@ export function PlanChangeForm({ targetCode, expectedCode, assignedAt, requestId
     <input type="hidden" name="expectedCode" value={expectedCode} />
     <input type="hidden" name="assignedAt" value={assignedAt} />
     <input type="hidden" name="requestId" value={requestId} />
-    <label className="flex items-start gap-3 text-sm text-stone-700">
+    <label className="flex items-start gap-3 text-sm text-[var(--ink-2)]">
       <input type="checkbox" name="confirmed" required checked={confirmed} onChange={event => setConfirmed(event.target.checked)} className="mt-1 size-4 shrink-0" />
       <span>Confirmo el cambio inmediato de la asignación interna. Revisé los avisos y acepto continuar aunque el consumo supere los límites, esté incompleto o no esté disponible. Este cambio no representa contratación ni cobro.</span>
     </label>

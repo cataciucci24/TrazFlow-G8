@@ -22,14 +22,14 @@ export function isInheritedErpBalance(origin?: ErpOrigin): boolean {
 
 /** Origen de un registro: badge "ERP" con su identificador externo y la última sincronización. */
 export function ErpOriginCell({ origin }: { origin?: ErpOrigin }) {
-  if (origin?.sourceSystem !== "erp") return <span className="text-stone-500">TrazFlow</span>;
+  if (origin?.sourceSystem !== "erp") return <span className="text-[var(--ink-3)]">TrazFlow</span>;
   return (
     <span className="inline-flex min-w-0 flex-col items-start gap-1">
       {isInheritedErpBalance(origin)
         ? <Badge tone="warning">Heredado de saldo ERP</Badge>
         : <Badge tone="info">ERP</Badge>}
-      {origin.externalId ? <span className="break-all font-mono text-xs text-stone-600" title="Identificador en el ERP">{origin.externalId}</span> : null}
-      {origin.syncedAt ? <span className="text-xs text-stone-500">Sincronizado {formatSyncedAt(origin.syncedAt)}</span> : null}
+      {origin.externalId ? <span className="break-all font-mono text-xs text-[var(--ink-2)]" title="Identificador en el ERP">{origin.externalId}</span> : null}
+      {origin.syncedAt ? <span className="text-xs text-[var(--ink-3)]">Sincronizado {formatSyncedAt(origin.syncedAt)}</span> : null}
     </span>
   );
 }

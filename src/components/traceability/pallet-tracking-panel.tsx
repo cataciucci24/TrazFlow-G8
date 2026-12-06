@@ -9,16 +9,12 @@ import { ErpOriginCell } from "@/components/erp/erp-origin";
 import { PalletRowActions } from "@/components/pallets/pallet-actions";
 import { PALLET_STATUS_LABELS } from "@/lib/pallets/labels";
 import type { ExistingProduct, PalletWithHistory, ProductBatch } from "@/lib/types";
-import { EmptyState, FilterPanel, CompactSummaryCard, PalletStatusBadge, SectionHeader, TableShell } from "@/components/ui/design-system";
+import { Printer, Search } from "lucide-react";
+import { EmptyState, PalletStatusBadge, SectionHeader, TableShell } from "@/components/ui/design-system";
+import { FilterDisclosure } from "@/components/ui/filter-disclosure";
 
 // Las etiquetas salen de PALLET_STATUS_LABELS para que tarjetas, filtro y badges digan lo mismo.
-const statusCards = [
-  { value: "in_warehouse", tone: "sky" },
-  { value: "assigned", tone: "violet" },
-  { value: "in_transit", tone: "amber" },
-  { value: "delivered", tone: "green" },
-  { value: "delivery_discrepancy", tone: "red" },
-] as const;
+const statusCards = ["in_warehouse", "assigned", "in_transit", "delivered", "delivery_discrepancy"] as const;
 
 
 function normalize(value: string) {
@@ -61,37 +57,49 @@ export function PalletTrackingPanel({
   }
 
   return (
-    <section className="space-y-10" aria-label="Seguimiento de pallets">
-      <FilterPanel label="Filtros de pallets" onClear={hasFilters ? clearFilters : undefined}>
-        <label className="form-label">Buscar
-          <input value={search} onChange={(event) => setSearch(event.target.value)} type="search" placeholder="Código QR, producto, SKU, lote o id del ERP" className="form-control mt-2" />
-        </label>
-        <label className="form-label">Ubicación
-          <select value={location} onChange={(event) => setLocation(event.target.value)} className="form-control mt-2">
-            <option value="">Todas las ubicaciones</option>
-            {locations.map((value) => <option key={value || "none"} value={value}>{value || "Sin ubicación registrada"}</option>)}
-          </select>
-        </label>
-        <label className="form-label">Estado
-          <select value={status} onChange={(event) => setStatus(event.target.value)} className="form-control mt-2">
-            <option value="">Todos los estados</option>
-            {Object.entries(PALLET_STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </label>
-      </FilterPanel>
+    <section className="section-stack" aria-label="Seguimiento de pallets">
+      {/* Rediseño: buscador a la vista, estado en un control segmentado con cantidades (reemplaza las tarjetas de
+          resumen) y el resto de los filtros detrás de "Filtros". */}
+      <div className="list-toolbar" role="search" aria-label="Filtros de pallets">
+        <div className="list-toolbar-search">
+          <Search aria-hidden="true" className="list-toolbar-search-icon" />
+          <input value={search} onChange={(event) => setSearch(event.target.value)} type="search" aria-label="Buscar"
+            placeholder="Código QR, producto, SKU, lote o id del ERP" className="list-toolbar-input" />
+        </div>
+        <FilterDisclosure activeCount={(location ? 1 : 0) + (status ? 1 : 0)} defaultOpen={Boolean(initialStatus)}>
+          <label className="form-label">Ubicación
+            <select value={location} onChange={(event) => setLocation(event.target.value)} className="form-control mt-1.5">
+              <option value="">Todas las ubicaciones</option>
+              {locations.map((value) => <option key={value || "none"} value={value}>{value || "Sin ubicación registrada"}</option>)}
+            </select>
+          </label>
+          <label className="form-label">Estado
+            <select value={status} onChange={(event) => setStatus(event.target.value)} className="form-control mt-1.5">
+              <option value="">Todos los estados</option>
+              {Object.entries(PALLET_STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+          {hasFilters ? <div className="list-toolbar-actions"><button type="button" onClick={clearFilters} className="button-secondary">Limpiar filtros</button></div> : null}
+        </FilterDisclosure>
+      </div>
 
-      <section aria-label="Resumen de pallets por estado (tocá una tarjeta para filtrar)" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        {statusCards.map((card) => {
-          const count = pallets.filter((pallet) => pallet.status === card.value).length;
-          const isActive = status === card.value;
-          return <CompactSummaryCard key={card.value} label={PALLET_STATUS_LABELS[card.value]} value={count} tone={card.tone} pressed={isActive} onClick={() => setStatus(isActive ? "" : card.value)} />;
+      <div className="seg" role="group" aria-label="Pallets por estado (tocá uno para filtrar)">
+        <button type="button" className="seg-item" aria-pressed={!status} onClick={() => setStatus("")}>
+          Todos <span className="seg-count">{pallets.length}</span>
+        </button>
+        {statusCards.map((value) => {
+          const count = pallets.filter((pallet) => pallet.status === value).length;
+          const isActive = status === value;
+          return <button key={value} type="button" className="seg-item" aria-pressed={isActive} onClick={() => setStatus(isActive ? "" : value)}>
+            <span aria-hidden="true" className={`seg-dot seg-dot-${value}`} />{PALLET_STATUS_LABELS[value]} <span className="seg-count">{count}</span>
+          </button>;
         })}
-      </section>
+      </div>
 
       <div className="section-stack">
         <SectionHeader
           title="Pallets registrados"
-          action={<div className="flex flex-wrap items-center gap-3"><p role="status" className="text-sm text-stone-500">Mostrando {visiblePallets.length} de {pallets.length}</p>{selectedIds.length > 0 && <Link href={`/dashboard/pallets/print?ids=${selectedIds.join(",")}`} className="button-primary button-sm">Imprimir selección ({selectedIds.length})</Link>}</div>}
+          action={<div className="flex flex-wrap items-center gap-3"><p role="status" className="list-count">Mostrando {visiblePallets.length} de {pallets.length}</p>{selectedIds.length > 0 && <Link href={`/dashboard/pallets/print?ids=${selectedIds.join(",")}`} className="button-primary button-sm"><Printer aria-hidden="true" />Imprimir selección ({selectedIds.length})</Link>}</div>}
         />
         {visiblePallets.length === 0 ? <div className="surface"><EmptyState
           title={pallets.length === 0 ? "Todavía no hay pallets" : "Sin resultados para estos filtros"}
@@ -111,11 +119,11 @@ export function PalletTrackingPanel({
                       <span className="sr-only">Seleccionar para imprimir</span>
                     </label>
                   </td>
-                  <td role="cell" data-label="Código" className="mobile-primary font-mono font-bold">{pallet.qrCode}</td>
+                  <td role="cell" data-label="Código" className="mobile-primary code font-semibold text-[var(--ink)]">{pallet.qrCode}</td>
                   <td role="cell" data-label="Producto" className="mobile-wide font-medium">{pallet.contents && pallet.contents.length > 1 ? <PalletContentList items={pallet.contents} /> : pallet.productName}</td>
-                  <td role="cell" data-label="Lote" className="font-mono text-stone-600">{pallet.batchNumber}</td>
+                  <td role="cell" data-label="Lote" className="code text-[var(--ink-2)]">{pallet.batchNumber}</td>
                   <td role="cell" data-label="Estado" className="mobile-priority"><PalletStatusBadge status={pallet.status} /></td>
-                  <td role="cell" data-label="Ubicación" className="mobile-priority text-stone-500">{pallet.currentLocation ?? "—"}</td>
+                  <td role="cell" data-label="Ubicación" className="mobile-priority text-[var(--ink-3)]">{pallet.currentLocation ?? "—"}</td>
                   <td role="cell" data-label="Origen" className="mobile-wide"><ErpOriginCell origin={pallet.origin} /></td>
                   <td role="cell" data-label="Acciones" className="mobile-actions text-right">
                     <div className="table-row-actions"><PalletRowActions pallet={pallet} existingBatches={existingBatches} existingProducts={existingProducts} erpManaged={erpManaged} /></div>

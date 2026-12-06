@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { redirect } from "next/navigation";
 
 import { LotTraceability } from "@/components/traceability/lot-traceability";
@@ -40,7 +41,7 @@ export default async function TraceabilityPage({ searchParams }: { searchParams:
 }
 
 function TraceabilityLayout({ backHref, backLabel, title, children }: { backHref: string; backLabel: string; title: string; children: React.ReactNode }) {
-  return <div className="app-page"><PageHeader title={`Trazabilidad de ${title}`} description="Consultá todo el recorrido registrado." action={<Link href={backHref} className="no-print button-secondary">← Volver a {backLabel}</Link>} />{children}</div>;
+  return <div className="app-page"><PageHeader title={`Trazabilidad de ${title}`} description="Consultá todo el recorrido registrado." action={<Link href={backHref} className="no-print button-secondary"><ArrowLeft aria-hidden="true" />Volver a {backLabel}</Link>} />{children}</div>;
 }
 
 function TooLongMessage() {

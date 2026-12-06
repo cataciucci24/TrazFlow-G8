@@ -101,7 +101,7 @@ export function NewPalletForm({
             <Field label={unit ? `Cantidad (${unit})` : "Cantidad"} name="quantity" type="number"
               placeholder={erpLot && erpLot.available > 0 ? `Hasta ${formatStockQuantity(erpLot.available, erpLot.unitOfMeasure)}` : "Mayor que 0"}
               step={quantityStep(unit)} />
-            <p className="text-sm text-stone-500 sm:col-span-2">El código QR se genera automáticamente al registrar el pallet y no se puede modificar.</p>
+            <p className="text-sm text-[var(--ink-3)] sm:col-span-2">El código QR se genera automáticamente al registrar el pallet y no se puede modificar.</p>
             <div className="flex items-end justify-end gap-3 sm:col-span-2">
               <button type="button" onClick={closeForm} className="button-secondary">Cancelar</button>
               <button disabled={isPending} aria-busy={isPending} className="button-primary">{isPending ? "Registrando..." : erpMode ? "Armar pallet" : "Registrar pallet"}</button>

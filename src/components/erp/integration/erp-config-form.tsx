@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 
 import { InlineAlert } from "@/components/ui/design-system";
+import { DismissibleNotice } from "@/components/ui/dismissible-notice";
 import { useFeedback } from "@/components/ui/feedback";
 import { MOCK_DISPATCH_STATUSES, MOCK_SCENARIOS } from "@/lib/erp/mock-scenarios";
 import { saveErpConfig, testErpConnection } from "@/lib/erp-integration/actions";
@@ -64,16 +65,16 @@ export function ErpConfigForm({ view }: { view: ErpConfigView }) {
   return (
     <section className="surface space-y-4 p-4 sm:p-5" aria-labelledby="erp-config-title">
       <div>
-        <h2 id="erp-config-title" className="text-base font-semibold text-slate-950">Configuración del ERP</h2>
-        <p className="text-sm text-stone-600">
+        <h2 id="erp-config-title" className="text-base font-semibold text-[var(--ink)]">Configuración del ERP</h2>
+        <p className="text-sm text-[var(--ink-2)]">
           El ERP de tu empresa. Solo lo ven y lo cambian los responsables de logística. Las credenciales se guardan cifradas y nunca se muestran.
         </p>
       </div>
 
       {view.usesServerVariables ? (
-        <InlineAlert variant="info" className="text-sm">
+        <DismissibleNotice label="Cerrar aviso sobre la configuración del servidor">
           Hoy tu empresa usa el ERP configurado en el servidor. Si guardás una configuración acá, pasa a usar esta.
-        </InlineAlert>
+        </DismissibleNotice>
       ) : null}
 
       <form ref={formRef} className="grid gap-4 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); run("save"); }}>
@@ -134,7 +135,7 @@ export function ErpConfigForm({ view }: { view: ErpConfigView }) {
                 defaultValue={view.timeoutSeconds ?? ""} placeholder="10" />
             </label>
             {!sameTarget && (view.apiKeyHint || view.apiSecretHint) ? (
-              <p className="text-xs text-stone-500 sm:col-span-2">Cambiaste el proveedor o la URL: ingresá las credenciales de nuevo.</p>
+              <p className="text-xs text-[var(--ink-3)] sm:col-span-2">Cambiaste el proveedor o la URL: ingresá las credenciales de nuevo.</p>
             ) : null}
           </>
         ) : null}
