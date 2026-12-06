@@ -1,29 +1,86 @@
 @import "tailwindcss";
 
+/* Tokens del rediseño (fase 1). Los nombres nuevos vienen del prototipo (src/draft/styles/tokens.css); los
+   anteriores (--background, --foreground, --border, --muted, --danger, --warning…) se mantienen como alias para
+   que ninguna pantalla cambie de color por quedarse con el nombre viejo. */
 :root {
-  --background: #faf9f7;
-  --foreground: #1c1917;
+  /* Superficies: dos niveles */
+  --canvas: #faf9f7;
   --surface: #ffffff;
   --surface-subtle: #fdfbf7;
-  --border: #e7e2da;
-  --border-strong: #d8d0c4;
-  --muted: #78716c;
+  --sunken: #faf7f2; /* barras de herramientas, cabecera de tabla, bloques anidados */
+  --sunken-strong: #f5f5f4;
+
+  /* Líneas */
+  --line: #e7e2da;
+  --line-strong: #d8d0c4;
+
+  /* Tintas: tres niveles de texto */
+  --ink: #1c1917;
+  --ink-2: #78716c; /* cuerpo y valores secundarios */
+  --ink-3: #78716c; /* metadatos, etiquetas */
+
+  /* Marca */
   --brand: #c45100;
-  --brand-hover: #9f4100;
+  --brand-fill: #c45100;
+  --brand-fill-hover: #9f4100;
+  --brand-ink: #9f4100; /* naranja para texto chico */
   --brand-soft: #fff4e8;
-  --brand-border: #fed7aa;
+  --brand-line: #fed7aa;
   --brand-on-dark: #fdba74;
-  --focus: #ea580c;
-  --danger: #b42318;
-  --danger-soft: #fef3f2;
-  --warning: #9a6700;
-  --warning-soft: #fff8e6;
+
+  /* Estados */
+  --critical: #b42318;
+  --critical-soft: #fef3f2;
+  --critical-line: #fecdca;
+  --caution: #9a6700;
+  --caution-soft: #fff8e6;
+  --caution-line: #fde3a7;
   --info: #175cd3;
   --info-soft: #eff8ff;
+  --info-line: #bfdbfe;
   --success: #067647;
   --success-soft: #ecfdf3;
-  --radius: 14px;
-  --shadow: 0 1px 2px rgb(28 25 23 / 0.04);
+  --success-line: #a6f4c5;
+  --assigned: #6d28d9;
+  --assigned-soft: #f5f3ff;
+  --assigned-line: #ddd6fe;
+
+  /* Forma */
+  --radius-ctl: 10px;
+  --radius-panel: 14px;
+  --radius-pill: 999px;
+
+  /* Elevación: solo lo que flota */
+  --shadow-card: 0 1px 2px rgb(28 25 23 / 0.04);
+  --shadow-pop: 0 12px 32px -8px rgb(23 19 15 / 0.18), 0 2px 8px -2px rgb(23 19 15 / 0.08);
+  --shadow-bar: 0 -8px 24px -14px rgb(23 19 15 / 0.3);
+
+  /* Movimiento */
+  --dur-fast: 150ms;
+  --dur-base: 200ms;
+  --ease: cubic-bezier(0.2, 0, 0.2, 1);
+
+  /* Tipografía: títulos y cifras en Archivo, interfaz en Geist, códigos en Geist Mono */
+  --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-ui: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-code: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
+
+  /* Alias de los nombres anteriores */
+  --background: var(--canvas);
+  --foreground: var(--ink);
+  --border: var(--line);
+  --border-strong: var(--line-strong);
+  --muted: var(--ink-3);
+  --brand-hover: var(--brand-fill-hover);
+  --brand-border: var(--brand-line);
+  --focus: var(--brand);
+  --danger: var(--critical);
+  --danger-soft: var(--critical-soft);
+  --warning: var(--caution);
+  --warning-soft: var(--caution-soft);
+  --radius: var(--radius-panel);
+  --shadow: var(--shadow-card);
 }
 
 @theme inline {
@@ -31,14 +88,27 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-archivo);
 }
 
 * { border-color: var(--border); }
 html { background: var(--background); }
-body { background: var(--background); color: var(--foreground); font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif; line-height: 1.5; }
+body { background: var(--background); color: var(--foreground); font-family: var(--font-ui); line-height: 1.5; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 button, a, input, select, textarea, summary { touch-action: manipulation; }
 button, summary, select { cursor: pointer; }
-:focus-visible { outline: 3px solid color-mix(in srgb, var(--focus) 40%, transparent); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* Roles tipográficos del rediseño: familia, tamaño/peso y nivel de tinta. */
+.panel-title { margin: 0; color: var(--ink); font-family: var(--font-display); font-size: 14.5px; font-weight: 600; letter-spacing: -0.01em; }
+.subtitle { margin: 6px 0 0; max-width: 62ch; color: var(--ink-3); font-size: 13.5px; line-height: 1.5; text-wrap: pretty; }
+.label { color: var(--ink-3); font-family: var(--font-ui); font-size: 10.5px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; }
+.meta { color: var(--ink-3); font-size: 12px; }
+.code { color: var(--ink); font-family: var(--font-code); font-size: 12.5px; font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
+.value { font-family: var(--font-display); font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: -0.03em; }
+.body-strong { color: var(--ink); font-weight: 600; }
+.ink-2 { color: var(--ink-2); }
+.ink-3 { color: var(--ink-3); }
+.num { font-variant-numeric: tabular-nums; }
 ::selection { background: #fde68a; color: #78350f; }
 html { scroll-padding-top: 6rem; }
 .skip-link { position: fixed; top: 0.5rem; left: 1rem; z-index: 60; transform: translateY(-200%); border: 2px solid var(--brand); border-radius: 0.75rem; background: var(--surface); padding: 0.75rem 1rem; color: var(--brand-hover); font-weight: 700; }
@@ -68,13 +138,13 @@ html { scroll-padding-top: 6rem; }
 
 .app-page { display: flex; flex-direction: column; gap: 2.5rem; }
 .page-header { display: flex; flex-direction: column; gap: 1rem; }
-.page-title { color: var(--foreground); font-size: clamp(1.75rem, 3vw, 2.25rem); font-weight: 750; letter-spacing: -0.035em; line-height: 1.15; }
-.page-description { margin-top: 0.5rem; max-width: 48rem; color: var(--muted); font-size: 0.9375rem; line-height: 1.6; }
-.eyebrow { margin-bottom: 0.5rem; color: var(--brand); font-size: 0.75rem; font-weight: 750; letter-spacing: 0.12em; text-transform: uppercase; }
+.page-title { color: var(--ink); font-family: var(--font-display); font-size: clamp(1.55rem, 3vw, 2rem); font-weight: 600; letter-spacing: -0.022em; line-height: 1.1; text-wrap: balance; }
+.page-description { margin-top: 0.5rem; max-width: 62ch; color: var(--ink-3); font-size: 0.875rem; line-height: 1.5; text-wrap: pretty; }
+.eyebrow { margin-bottom: 0.5rem; color: var(--brand-ink); font-family: var(--font-ui); font-size: 10.5px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
 .section-stack { display: flex; flex-direction: column; gap: 1rem; }
 .section-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem 1.5rem; }
-.section-title { color: #292524; font-size: 1.25rem; font-weight: 720; letter-spacing: -0.02em; line-height: 1.3; }
-.section-description { margin-top: 0.35rem; max-width: 52rem; color: var(--muted); font-size: 0.875rem; line-height: 1.55; }
+.section-title { color: var(--ink); font-family: var(--font-display); font-size: 17px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; }
+.section-description { margin-top: 0.35rem; max-width: 62ch; color: var(--ink-3); font-size: 13.5px; line-height: 1.5; }
 .surface { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
 
 .summary-card { min-height: 9.25rem; padding: 1.25rem; border: 1px solid var(--border); border-top: 3px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
@@ -82,7 +152,7 @@ html { scroll-padding-top: 6rem; }
 .summary-caution { border-color: #fde3a7; border-top-color: #dc9900; background: #fffbeb; }
 .summary-upcoming { border-color: #bfdbfe; border-top-color: #2e90fa; background: #f5faff; }
 .summary-label { color: var(--muted); font-size: 0.75rem; font-weight: 750; letter-spacing: 0.08em; }
-.summary-value { margin-top: 0.65rem; color: var(--foreground); font-size: 2rem; font-variant-numeric: tabular-nums; font-weight: 750; letter-spacing: -0.04em; line-height: 1; }
+.summary-value { margin-top: 0.65rem; color: var(--foreground); font-family: var(--font-display); font-size: 2rem; font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: -0.04em; line-height: 1; }
 .summary-detail { margin-top: 0.5rem; color: var(--muted); font-size: 0.875rem; }
 .summary-critical .summary-label, .summary-critical .summary-value { color: #991b1b; }
 .summary-caution .summary-label, .summary-caution .summary-value { color: #854d0e; }
@@ -106,7 +176,7 @@ html { scroll-padding-top: 6rem; }
 .compact-summary-button:hover { border-color: color-mix(in srgb, var(--tone-fg) 60%, transparent); }
 .compact-summary-button[aria-pressed="true"] { border-color: var(--tone-fg); box-shadow: 0 0 0 1px var(--tone-fg); }
 .compact-summary-label { font-size: 0.75rem; font-weight: 750; line-height: 1.15; }
-.compact-summary-value { flex: none; font-size: 1.25rem; font-variant-numeric: tabular-nums; font-weight: 780; letter-spacing: -0.035em; line-height: 1; }
+.compact-summary-value { flex: none; font-family: var(--font-display); font-size: 1.25rem; font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: -0.035em; line-height: 1; }
 .compact-tone-neutral { --tone-bg: #f5f5f4; --tone-fg: #44403c; }
 .compact-tone-brand { --tone-bg: var(--brand-soft); --tone-fg: var(--brand-hover); }
 .compact-tone-sky { --tone-bg: #eff8ff; --tone-fg: #075985; }
@@ -318,7 +388,7 @@ textarea.form-control { min-height: 7rem; resize: vertical; }
 .plan-card-current { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
 .plan-card-selected { border-color: #0284c7; background: #f0f9ff; box-shadow: 0 0 0 1px #0284c7; }
 .plan-card-price { margin-block: 1.5rem; }
-.plan-price, .plan-current-price { color: var(--foreground); font-size: 2rem; font-weight: 750; letter-spacing: -0.04em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.plan-price, .plan-current-price { color: var(--foreground); font-family: var(--font-display); font-size: 2rem; font-weight: 600; letter-spacing: -0.04em; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .plan-period { color: var(--muted); font-size: 0.875rem; font-weight: 400; letter-spacing: normal; }
 .plan-limits { display: grid; gap: 1rem; border-top: 1px solid var(--border); padding-top: 1.25rem; }
 .plan-limits dt { color: var(--muted); font-size: 0.75rem; }
