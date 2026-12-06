@@ -19,7 +19,7 @@ export function BrandLogo({ className = "", inverse = false }: BrandLogoProps) {
   return (
     <span className={`inline-flex min-h-11 items-center gap-3 ${className}`}>
       <BrandMark className="size-8" />
-      <span className={`text-lg font-bold tracking-tight ${inverse ? "text-white" : "text-stone-900"}`}>TrazFlow</span>
+      <span className={`font-display text-base font-bold tracking-[-0.025em] ${inverse ? "text-white" : "text-[var(--ink)]"}`}>TrazFlow</span>
     </span>
   );
 }

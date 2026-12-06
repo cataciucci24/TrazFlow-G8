@@ -412,9 +412,38 @@ textarea.form-control { min-height: 4.5rem; resize: vertical; }
 }
 
 .dashboard-mobile-menu { padding-bottom: env(safe-area-inset-bottom); }
+.dashboard-mobile-menu[open] { animation: drawerIn var(--dur-base) var(--ease); }
+@keyframes drawerIn { from { transform: translateX(-100%); } to { transform: translateX(0); } }
 
-.account-link { display: flex; min-width: 0; align-items: center; gap: 0.75rem; margin: 0 -0.5rem 1rem; border: 1px solid transparent; border-radius: 0.75rem; padding: 0.75rem 0.5rem; text-decoration: none; }
-.account-link:hover, .account-link-active { border-color: var(--brand-border); background: var(--brand-soft); }
+/* Menú lateral (DashboardSidebar): mismos links y lógica por rol, con el estilo del prototipo. */
+.nav { padding: 1.25rem 0.75rem 0.5rem; }
+.nav-kicker { margin: 0 0 0.75rem; padding: 0 0.75rem; color: var(--ink-3); font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.nav-list { display: flex; flex-direction: column; gap: 0.375rem; }
+.nav-item { position: relative; display: flex; min-height: 3rem; align-items: center; gap: 0.75rem; border: 1px solid transparent; border-radius: 12px; padding: 0.5rem 0.75rem; color: var(--ink-2); font-size: 0.875rem; font-weight: 500; line-height: 1.25; text-decoration: none; transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
+.nav-icon { display: grid; width: 2rem; height: 2rem; flex: none; place-items: center; border-radius: 8px; color: var(--ink-3); transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
+.nav-item:hover { background: var(--sunken-strong); color: var(--ink); }
+.nav-item:hover .nav-icon { color: var(--ink-2); }
+.nav-item[aria-current="page"], .nav-item[aria-current="page"]:hover { border-color: var(--brand-line); background: var(--brand-soft); color: var(--brand-ink); font-weight: 700; }
+.nav-item[aria-current="page"]::before { position: absolute; top: 0.75rem; bottom: 0.75rem; left: 0; width: 4px; border-radius: 0 999px 999px 0; background: var(--brand); content: ""; }
+.nav-item[aria-current="page"] .nav-icon { background: #fff; color: var(--brand); }
+.account-foot { display: flex; margin-top: auto; flex: none; flex-direction: column; gap: 0.5rem; border-top: 1px solid var(--line); background: var(--surface-subtle); padding: 1rem; }
+.account-kicker { margin: 0 0 0.25rem; padding: 0; }
+.account-card { display: flex; width: 100%; min-width: 0; align-items: flex-start; gap: 0.75rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 0.625rem 0.75rem; box-shadow: var(--shadow-card); color: var(--ink); text-decoration: none; transition: border-color var(--dur-fast) var(--ease); }
+a.account-card:hover, .account-card[aria-current="page"] { border-color: var(--brand-line); }
+.account-card[aria-current="page"] { background: var(--brand-soft); }
+.account-card-static { align-items: center; box-shadow: none; }
+.account-avatar { display: grid; width: 2.5rem; height: 2.5rem; flex: none; place-items: center; border-radius: 12px; background: var(--brand-soft); color: var(--brand-ink); }
+.account-avatar svg { width: 19px; height: 19px; }
+.account-main { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 2px; }
+.account-role { color: var(--ink); font-size: 0.875rem; font-weight: 600; }
+.account-plan { color: var(--ink-3); font-size: 0.75rem; line-height: 1.35; overflow-wrap: anywhere; }
+.account-cta { margin-top: 2px; color: var(--brand-ink); font-size: 0.75rem; font-weight: 700; }
+.account-chevron { width: 18px; height: 18px; flex: none; margin-top: 0.25rem; color: var(--ink-3); }
+.account-links { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
+/* 44 px de alto: el prototipo usa 40, pero son objetivos táctiles en el menú del celular. */
+.account-action { display: flex; width: 100%; min-height: 2.75rem; align-items: center; gap: 0.625rem; border-radius: 10px; padding: 0 0.625rem; color: var(--ink-2); font-size: 0.8125rem; font-weight: 500; text-align: left; text-decoration: none; transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
+.account-action:hover, .account-action[aria-current="page"] { background: var(--sunken-strong); color: var(--ink); }
+.account-action svg { width: 16px; height: 16px; flex: none; color: var(--ink-3); }
 #planes, #equipamiento { scroll-margin-top: 6rem; }
 .current-plan-panel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem; padding: 1.5rem; border-color: var(--brand-border); }
 .plan-grid { display: grid; gap: 1rem; }
