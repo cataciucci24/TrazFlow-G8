@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
+import { ChevronDown, RefreshCw } from "lucide-react";
 
 import { formatSyncedAt } from "@/components/erp/erp-origin";
 import { Badge, InlineAlert, type BadgeTone } from "@/components/ui/design-system";
@@ -19,6 +20,7 @@ import { warehouseLabel, type Warehouse } from "@/lib/warehouses/types";
 
 const INITIAL_STATE: ErpSyncActionState = { status: "idle", message: null, run: null };
 const STATUS_TONES: Record<ErpSyncStatus, BadgeTone> = { running: "info", success: "success", partial: "warning", failed: "danger" };
+const STATUS_DOTS: Record<ErpSyncStatus, string> = { running: "dot-info", success: "dot-ok", partial: "dot-warn", failed: "dot-bad" };
 const ALERT_VARIANTS = { success: "success", partial: "warning", failed: "danger", error: "danger" } as const;
 const ENTITIES: ErpSyncEntity[] = ["warehouses", "products", "lots", "stock", "orders"];
 const VISIBLE_ERRORS = 8;
@@ -30,14 +32,22 @@ const VISIBLE_ERRORS = 8;
 export function ErpSyncPanel({
   lastRun,
   warehouses,
+  variant = "panel",
 }: {
   lastRun: ErpSyncRunSummary | null;
   /** Si se pasa, muestra los depósitos de la empresa (TRZ-101: los del ERP los trae la sincronización). */
   warehouses?: Warehouse[];
+  /**
+   * `strip`: un renglón de estado con "Detalle" plegable (rediseño, para pantallas donde la sincronización no es el
+   * tema principal, como Órdenes). El detalle es el mismo que el del panel completo.
+   */
+  variant?: "panel" | "strip";
 }) {
   const notify = useFeedback();
   const [state, setState] = useState(INITIAL_STATE);
   const [isPending, startTransition] = useTransition();
+  const [detailOpen, setDetailOpen] = useState(false);
+  const detailId = useId();
   const run = state.run ?? lastRun;
 
   function handleSync() {
@@ -51,6 +61,51 @@ export function ErpSyncPanel({
         setState({ status: "error", message: "No se pudo completar la sincronización con el ERP. Intentá nuevamente.", run: null });
       }
     });
+  }
+
+  const message = state.status !== "idle" && state.message ? (
+    <InlineAlert variant={ALERT_VARIANTS[state.status]}>{state.message}</InlineAlert>
+  ) : null;
+
+  if (variant === "strip") {
+    return (
+      <section className="sync-strip" aria-labelledby="erp-sync-title" data-open={detailOpen ? "true" : undefined}>
+        <div className="sync-strip-bar">
+          <span className={`dot ${run ? STATUS_DOTS[run.status] : ""}`} aria-hidden="true" />
+          <h2 id="erp-sync-title" className="sync-strip-title">Integración ERP</h2>
+          {run ? <>
+            <span className="sync-strip-sep" aria-hidden="true" />
+            <span>Última sincronización: {formatSyncedAt(run.finishedAt ?? run.startedAt)}</span>
+            <Badge tone={STATUS_TONES[run.status]}>{ERP_SYNC_STATUS_LABELS[run.status]}</Badge>
+          </> : <>
+            <span className="sync-strip-sep" aria-hidden="true" />
+            <span>Todavía no se sincronizó con el ERP.</span>
+          </>}
+          <span className="sync-strip-actions">
+            {run ? (
+              <button type="button" className="button-ghost button-sm" aria-expanded={detailOpen} aria-controls={detailId}
+                onClick={() => setDetailOpen((open) => !open)}>
+                <ChevronDown aria-hidden="true" className={`sync-strip-chevron ${detailOpen ? "rotate-180" : ""}`} />
+                Detalle
+              </button>
+            ) : null}
+            <button type="button" onClick={handleSync} disabled={isPending} aria-busy={isPending} className="button-secondary button-sm">
+              <RefreshCw aria-hidden="true" className={isPending ? "animate-spin motion-reduce:animate-none" : undefined} />
+              {isPending ? "Sincronizando…" : "Sincronizar con ERP"}
+            </button>
+          </span>
+        </div>
+        {message ? <div className="sync-strip-message">{message}</div> : null}
+        {run && detailOpen ? (
+          <div id={detailId} className="sync-strip-detail">
+            <p className="text-sm text-[var(--ink-3)]">
+              Depósitos, productos, lotes, saldos de stock y órdenes se importan del ERP. Lo que ya avanzó en TrazFlow no se pisa.
+            </p>
+            <LastRun run={run} />
+          </div>
+        ) : null}
+      </section>
+    );
   }
 
   return (
@@ -67,9 +122,7 @@ export function ErpSyncPanel({
         </button>
       </div>
 
-      {state.status !== "idle" && state.message ? (
-        <InlineAlert variant={ALERT_VARIANTS[state.status]}>{state.message}</InlineAlert>
-      ) : null}
+      {message}
 
       {run ? <LastRun run={run} /> : <p className="text-sm text-stone-500">Todavía no se sincronizó con el ERP.</p>}
 

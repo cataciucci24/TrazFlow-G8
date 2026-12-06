@@ -319,6 +319,11 @@ textarea.form-control { min-height: 4.5rem; resize: vertical; }
 .feedback-danger { border-left-color: var(--critical); background: var(--critical-soft); color: var(--critical); }
 .feedback-info { border-left-color: var(--info); background: var(--info-soft); color: var(--info); }
 .feedback-success { border-left-color: var(--success); background: var(--success-soft); color: var(--success); }
+/* Aviso con X para cerrarlo (DismissibleNotice). */
+.notice-dismissible { display: flex; align-items: flex-start; gap: 0.5rem; padding-right: 0.25rem; }
+.notice-dismiss { display: grid; width: 1.75rem; height: 1.75rem; flex: none; place-items: center; margin: -0.25rem 0; border-radius: 6px; color: inherit; opacity: 0.65; transition: opacity var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease); }
+.notice-dismiss:hover { opacity: 1; background: color-mix(in srgb, currentColor 10%, transparent); }
+.notice-dismiss > svg { width: 0.875rem; height: 0.875rem; }
 .empty-state { padding: 1.875rem 1rem; text-align: center; }
 /* Aviso flotante del resultado de una acción (FeedbackProvider). */
 .toast { display: flex; align-items: center; gap: 0.5rem; border: 1px solid var(--line-strong); border-radius: var(--radius-ctl); background: var(--surface); padding: 0.375rem 0.375rem 0.375rem 0.75rem; box-shadow: var(--shadow-pop); color: var(--ink); font-size: 0.8125rem; line-height: 1.45; animation: toastIn var(--dur-base) var(--ease); }
@@ -331,6 +336,57 @@ textarea.form-control { min-height: 4.5rem; resize: vertical; }
 .empty-state > svg { width: 1.375rem; height: 1.375rem; margin: 0 auto 0.5rem; color: var(--line-strong); }
 .empty-state h3 { color: var(--ink); font-family: var(--font-display); font-size: 0.875rem; font-weight: 600; }
 .empty-state p { margin: 0.25rem auto 0; max-width: 42ch; color: var(--ink-3); font-size: 0.75rem; line-height: 1.5; }
+
+/* Barra de listado (Órdenes): búsqueda a la vista y filtros plegables en el mismo recuadro. Se adapta con
+   container queries al ancho real del contenido, que entre 1024 y 1279 px es angosto por el menú lateral. */
+.list-toolbar { container: list-toolbar / inline-size; display: grid; grid-template-columns: minmax(0, 1fr) auto; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); box-shadow: var(--shadow-card); transition: border-color var(--dur-fast) var(--ease); }
+.list-toolbar:focus-within, .list-toolbar:has(.list-toolbar-toggle[aria-expanded="true"]) { border-color: var(--line-strong); }
+.list-toolbar-search { position: relative; display: flex; min-width: 0; align-items: center; }
+.list-toolbar-search-icon { position: absolute; left: 0.75rem; width: 1rem; height: 1rem; color: var(--ink-3); pointer-events: none; }
+.list-toolbar-input { width: 100%; min-width: 0; height: 2.75rem; border: 0; background: none; padding: 0 0.5rem 0 2.25rem; color: var(--ink); font-size: 0.8125rem; }
+.list-toolbar-input:focus { outline: none; }
+.list-toolbar-input::placeholder { color: var(--ink-3); opacity: 1; }
+/* FilterDisclosure: el botón va en la segunda columna; el panel baja a todo el ancho del recuadro. */
+.list-toolbar-toggle { display: inline-flex; align-self: center; height: 1.875rem; align-items: center; gap: 0.375rem; margin-right: 0.5rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 0 0.625rem; color: var(--ink-2); font-size: 0.75rem; font-weight: 600; white-space: nowrap; list-style: none; transition: border-color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
+.list-toolbar-toggle:hover { border-color: var(--line-strong); color: var(--ink); }
+.list-toolbar-toggle[aria-expanded="true"] { border-color: var(--brand-line); background: var(--brand-soft); color: var(--brand-ink); }
+.list-toolbar-toggle > svg { width: 0.8125rem; height: 0.8125rem; }
+.list-toolbar-panel[hidden] { display: none; }
+.list-toolbar-panel { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; border-top: 1px solid var(--line); background: var(--surface-subtle); padding: 0.75rem; }
+.list-toolbar-range { display: flex; align-items: center; gap: 0.375rem; margin-top: 0.375rem; color: var(--ink-3); font-size: 0.6875rem; }
+.list-toolbar-range > input { flex: 1; }
+.list-toolbar-actions { display: flex; grid-column: 1 / -1; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+@container list-toolbar (min-width: 560px) { .list-toolbar-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container list-toolbar (min-width: 900px) { .list-toolbar-panel { grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.4fr) minmax(0, 1fr); } }
+@container list-toolbar (max-width: 380px) { .list-toolbar-range { flex-direction: column; align-items: stretch; } .list-toolbar-range > span { display: none; } }
+.list-count { margin: -0.25rem 0 -0.25rem; color: var(--ink-3); font-size: 0.75rem; text-align: right; }
+
+/* Barra de sincronización con el ERP (ErpSyncPanel variant="strip"). */
+.sync-strip { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-ctl); background: var(--surface); }
+.sync-strip-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.5rem; padding: 0.375rem 0.375rem 0.375rem 0.75rem; color: var(--ink-3); font-size: 0.75rem; }
+.sync-strip-title { color: var(--ink); font-size: 0.75rem; font-weight: 600; }
+.sync-strip-sep { width: 1px; height: 0.875rem; background: var(--line); }
+.sync-strip-actions { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-left: auto; }
+.sync-strip-chevron { transition: transform var(--dur-fast) var(--ease); }
+.sync-strip-message { border-top: 1px solid var(--line); padding: 0.5rem 0.75rem; }
+.sync-strip-detail { display: grid; gap: 0.75rem; border-top: 1px solid var(--line); padding: 0.75rem; }
+@media (max-width: 767px) { .sync-strip-sep { display: none; } .sync-strip-actions { width: 100%; margin-left: 0; } .sync-strip-actions > button { flex: 1; } }
+.dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--ink-3); }
+.dot-ok { background: var(--success); box-shadow: 0 0 0 3px var(--success-soft); }
+.dot-warn { background: var(--caution); box-shadow: 0 0 0 3px var(--caution-soft); }
+.dot-bad { background: var(--critical); box-shadow: 0 0 0 3px var(--critical-soft); }
+.dot-info { background: var(--info); box-shadow: 0 0 0 3px var(--info-soft); }
+
+/* Celdas de órdenes: código como link, origen sin pill. */
+.order-code-link { font-weight: 600; text-decoration: underline; text-decoration-color: var(--brand-line); text-underline-offset: 2px; white-space: nowrap; }
+.order-code-link:hover { text-decoration-color: var(--brand); }
+.data-table .order-code-link { display: inline-flex; min-height: 2.75rem; align-items: center; }
+.origin-cell { display: flex; min-width: 0; flex-direction: column; gap: 1px; }
+.origin-main { display: flex; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: 0.375rem; }
+.origin-main b { color: var(--ink); font-size: 0.71875rem; }
+.origin-main .code { color: var(--ink-2); font-size: 0.6875rem; overflow-wrap: anywhere; }
+.origin-sync { color: var(--ink-3); font-size: 0.65625rem; }
+.origin-manual { color: var(--ink); font-size: 0.71875rem; font-weight: 700; }
 
 /* Shared operational surfaces, from the role home screens to scanning. */
 .app-page, .section-stack, .surface { min-width: 0; }
@@ -409,6 +465,9 @@ textarea.form-control { min-height: 4.5rem; resize: vertical; }
   .form-control { min-height: 2.75rem; font-size: 1rem; }
   .row-actions-item { min-height: 2.75rem; font-size: 0.875rem; }
   .toast .toast-close { width: 2.75rem; min-height: 2.75rem; }
+  .list-toolbar-toggle { height: 2.75rem; font-size: 0.8125rem; }
+  .list-toolbar-input { font-size: 1rem; }
+  .notice-dismiss { width: 2.75rem; height: 2.75rem; margin: -0.5rem -0.125rem -0.5rem 0; }
 }
 
 .dashboard-mobile-menu { padding-bottom: env(safe-area-inset-bottom); }

@@ -15,6 +15,8 @@ export type RowAction = {
   onSelect?: () => void;
   disabledReason?: string;
   danger?: boolean;
+  /** El link descarga un archivo (por ejemplo un Excel): va como `<a download>`, sin navegación ni prefetch de Next. */
+  download?: boolean;
 };
 
 type Rect = { top: number; bottom: number; left: number; right: number };
@@ -188,6 +190,11 @@ export function RowActionsMenu({ label, actions }: {
       {actions.map((action) => {
         const text = rowActionLabel(action);
         const className = `row-actions-item${action.danger ? " row-actions-item-danger" : ""}`;
+        if (action.href && !action.disabledReason && action.download) return (
+          <a key={action.label} href={action.href} download role="menuitem" tabIndex={-1} className={className} onClick={(event) => select(action, event)}>
+            {text}
+          </a>
+        );
         return action.href && !action.disabledReason ? (
           <Link key={action.label} href={action.href} role="menuitem" tabIndex={-1} className={className} onClick={(event) => select(action, event)}>
             {text}

@@ -10,12 +10,17 @@ test("logística combina filtros, conserva la URL y puede limpiar un resultado v
   await expect(page).toHaveURL(/dashboard/);
   await page.goto("/dashboard/orders");
   const form = page.getByRole("form", { name: "Filtrar órdenes" });
+  // Rediseño: estado, distribuidora, fecha y origen se pliegan detrás de "Filtros"; con filtros aplicados arranca abierto.
+  const toggle = form.getByRole("button", { name: /^Filtros/ });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.click();
   await form.getByRole("combobox", { name: "Estado", exact: true }).selectOption("draft");
   await form.getByRole("combobox", { name: "Distribuidora", exact: true }).selectOption({ label: "Destinatario Demo" });
   await form.getByRole("button", { name: "Aplicar filtros" }).click();
   await expect(page).toHaveURL(/status=draft&distributor=40000000-0000-4000-8000-000000000001/);
   await expect(page.getByRole("table", { name: "Órdenes de despacho registradas", exact: true })).toBeVisible();
   await page.reload();
+  await expect(form.getByRole("button", { name: "Filtros · 2" })).toHaveAttribute("aria-expanded", "true");
   await expect(form.getByRole("combobox", { name: "Estado", exact: true })).toHaveValue("draft");
   await expect(form.getByRole("combobox", { name: "Distribuidora", exact: true })).toHaveValue("40000000-0000-4000-8000-000000000001");
   await form.getByRole("combobox", { name: "Estado", exact: true }).selectOption("delivered");
